@@ -7,6 +7,12 @@ import { MaterialIcon } from "./MaterialIcon";
 
 /** Couleurs et icônes par techno — sert aux séparateurs et accents. */
 const CORPUS_META: Record<Corpus, { label: string; color: string; icon: string }> = {
+  web_fundamentals: { label: "Fondamentaux du web", color: "text-[#38BDF8]", icon: "school" },
+  web_glossary: { label: "Glossaire du web", color: "text-[#38BDF8]", icon: "dictionary" },
+  http: { label: "HTTP", color: "text-[#38BDF8]", icon: "http" },
+  web_beginners: { label: "Ateliers Microsoft", color: "text-[#38BDF8]", icon: "code" },
+  web_security: { label: "Sécurité web", color: "text-[#38BDF8]", icon: "shield" },
+
   python:         { label: "Python",         color: "text-[#FFD43B]", icon: "terminal" },
   fastapi:        { label: "FastAPI",        color: "text-[#009688]", icon: "bolt" },
   pydantic:       { label: "Pydantic",       color: "text-[#E92063]", icon: "schema" },

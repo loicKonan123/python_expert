@@ -16,6 +16,12 @@ export type Concept = {
 };
 
 export type Corpus =
+  | "web_fundamentals"
+  | "web_glossary"
+  | "http"
+  | "web_beginners"
+  | "web_security"
+
   | "python"
   | "fastapi"
   | "pydantic"
@@ -64,6 +70,51 @@ export type Level = {
 };
 
 export const CURRICULUM: Level[] = [
+  {
+    num: "WEB1", title: "Comprendre le web", icon: "school", corpus: "web_fundamentals",
+    goal: "Relier navigateur, serveur et API avant de choisir un framework.",
+    concepts: [
+      { fr: "Comment fonctionne le web ?", obj: "Navigateur, serveur, DNS et requêtes", en: "How does the web work? Explain browsers, DNS, web servers and the request-response cycle for a complete beginner." },
+      { fr: "C’est quoi une API ?", obj: "Interface, API du navigateur et API distante", en: "What is an API? Explain browser APIs and third-party web APIs with simple examples, and distinguish an API from a library or framework." },
+      { fr: "Frontend et backend", obj: "Répartir les responsabilités d’une application", en: "What is the difference between client-side and server-side programming? Explain how a web application uses a database and returns data to a browser." },
+      { fr: "Formulaires et données", obj: "Envoyer et valider les saisies", en: "How do web forms send data to a server? Explain client-side validation, server-side validation and GET versus POST." },
+    ],
+  },
+  {
+    num: "WEB2", title: "Vocabulaire du web", icon: "dictionary", corpus: "web_glossary",
+    goal: "Comprendre les termes employés dans les documentations.",
+    concepts: [
+      { fr: "URL, domaine et DNS", obj: "Identifier et localiser une ressource", en: "Define URL, domain name, DNS and IP address, and explain how they relate." },
+      { fr: "API, REST et JSON", obj: "Distinguer interface, architecture et format", en: "Define API, REST and JSON. Explain why they are different concepts and how they work together in a web application." },
+    ],
+  },
+  {
+    num: "WEB3", title: "Les échanges HTTP", icon: "http", corpus: "http",
+    goal: "Comprendre les messages échangés entre client et serveur.",
+    concepts: [
+      { fr: "Requêtes et réponses", obj: "Méthodes, en-têtes et corps du message", en: "Explain the structure of HTTP requests and responses with GET and POST examples including headers and body." },
+      { fr: "Codes de statut", obj: "Comprendre 200, 201, 400, 401, 403, 404 et 500", en: "Explain HTTP status codes 200, 201, 400, 401, 403, 404 and 500 with web application examples." },
+      { fr: "Cookies et sessions", obj: "Conserver une connexion utilisateur", en: "How do HTTP cookies work? Explain Set-Cookie, Cookie, session cookies, Secure, HttpOnly and SameSite." },
+      { fr: "CORS", obj: "Comprendre les accès entre origines", en: "What is HTTP CORS? Explain origins, preflight requests and Access-Control-Allow-Origin with a frontend calling a backend." },
+    ],
+  },
+  {
+    num: "WEB4", title: "Construire une application", icon: "code", corpus: "web_beginners",
+    goal: "Mettre les fondamentaux en pratique avec les cours Microsoft.",
+    concepts: [
+      { fr: "Organiser ses premières pages", obj: "HTML, CSS et JavaScript ensemble", en: "Using the Microsoft Web Dev for Beginners lessons, explain how HTML, CSS and JavaScript work together in a small web application." },
+      { fr: "Connecter une application à une API", obj: "Formulaires, données et état", en: "Using the Microsoft banking app lessons, explain how to fetch data from an API and manage application state." },
+    ],
+  },
+  {
+    num: "WEB5", title: "Sécuriser les bases", icon: "shield", corpus: "web_security",
+    goal: "Adopter les bonnes pratiques OWASP dès les premières fonctionnalités.",
+    concepts: [
+      { fr: "Authentification et autorisation", obj: "Identité et droits d’accès", en: "According to OWASP, how do authentication and authorization differ, and where should access control be enforced?" },
+      { fr: "Protéger les entrées utilisateur", obj: "Validation, XSS et injections SQL", en: "According to OWASP, explain input validation, contextual output encoding and parameterized SQL queries, and why input validation alone does not prevent XSS or SQL injection." },
+      { fr: "Stocker les mots de passe", obj: "Hachage adapté et sels", en: "According to the OWASP Password Storage Cheat Sheet, how should an application store passwords securely and why is reversible encryption inappropriate?" },
+    ],
+  },
   {
     num: "1",
     title: "Premiers pas",

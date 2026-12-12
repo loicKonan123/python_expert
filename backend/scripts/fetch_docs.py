@@ -1,157 +1,171 @@
-"""Récupère / met à jour la doc officielle des corpus distants.
+"""Refresh official corpora, preserving the old copy until validation succeeds.
 
-Pour chaque corpus avec ``source_repo`` défini dans backend/corpora.py :
-  1. Clone shallow le repo dans un dossier temporaire .cache/repos/<name>/
-  2. Copie le sous-dossier ``source_subpath`` vers le ``local_path`` final
-  3. Supprime le clone temporaire (économise de la place)
-
-Usage :
-    python -m backend.scripts.fetch_docs                  # tous les corpus
-    python -m backend.scripts.fetch_docs --corpus fastapi # un seul
-    python -m backend.scripts.fetch_docs --list           # liste les corpus
+Usage: python -m backend.scripts.fetch_docs [--corpus NAME] [--list]
 """
 from __future__ import annotations
 
 import argparse
+import hashlib
+import json
 import logging
 import os
+from pathlib import Path
 import shutil
 import stat
 import subprocess
-import sys
-from pathlib import Path
+import tempfile
+from datetime import datetime, timezone
+from urllib.request import urlopen
+from zipfile import ZipFile
 
 from ..config import PROJECT_ROOT
 from ..corpora import CORPORA, Corpus
 from ..logging_config import setup_logging
 
-
 logger = logging.getLogger(__name__)
-
 REPOS_CACHE = PROJECT_ROOT / ".cache" / "repos"
+MANIFEST_NAME = ".source.json"
+
+
+def _safe_path(path: Path) -> Path:
+    resolved = path.resolve()
+    root = PROJECT_ROOT.resolve()
+    if resolved == root or root not in resolved.parents:
+        raise ValueError(f"Path outside project: {path}")
+    return resolved
+
+
+def _long_path(path: Path) -> str:
+    resolved = str(_safe_path(path))
+    if os.name == "nt" and not resolved.startswith("\\\\?\\"):
+        return "\\\\?\\" + resolved
+    return resolved
 
 
 def _rmtree_force(path: Path) -> None:
-    """rmtree qui marche sur Windows : les objets .git sont en lecture seule,
-    ce qui fait échouer silencieusement shutil.rmtree(ignore_errors=True) et
-    laisse des clones morts dans .cache/repos."""
-    def _on_error(func, p, _exc_info):
-        os.chmod(p, stat.S_IWRITE)
-        func(p)
-
+    path = _safe_path(path)
+    def on_error(func, name, _exc_info):
+        os.chmod(name, stat.S_IWRITE)
+        func(name)
     if path.exists():
-        shutil.rmtree(path, onerror=_on_error)
+        shutil.rmtree(_long_path(path), onerror=on_error)
+
+
+def _git(*args: str) -> str:
+    return subprocess.run(
+        ["git", "-c", "core.longpaths=true", *args], check=True,
+        capture_output=True, text=True, encoding="utf-8", errors="replace",
+        timeout=1200,
+    ).stdout.strip()
+
+
+def _install(staged: Path, destination: Path) -> None:
+    """Swap directories on the same volume; roll back if installation fails."""
+    staged, destination = _safe_path(staged), _safe_path(destination)
+    backup = _safe_path(destination.with_name(destination.name + ".previous"))
+    if backup.exists():
+        raise FileExistsError(f"Previous backup needs inspection: {backup}")
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    if destination.exists():
+        destination.rename(backup)
+    try:
+        staged.rename(destination)
+    except BaseException:
+        if backup.exists():
+            backup.rename(destination)
+        raise
+    if backup.exists():
+        _rmtree_force(backup)
 
 
 def fetch_one(corpus: Corpus) -> None:
-    """Clone (shallow) le repo du corpus et copie le sous-chemin vers local_path."""
-    if corpus.source_repo is None:
-        logger.warning("%s : pas de source_repo défini, on ignore (corpus local-only)",
-                       corpus.name)
-        return
-
+    if not corpus.is_remote:
+        raise ValueError(f"No remote source: {corpus.name}")
     REPOS_CACHE.mkdir(parents=True, exist_ok=True)
-    repo_dir = REPOS_CACHE / corpus.name
-
-    # Si le clone existe déjà, on le supprime pour repartir propre.
-    # Pas de `git pull` car c'est shallow et on veut une copie minimale.
-    if repo_dir.exists():
-        logger.info("[%s] suppression du clone précédent", corpus.name)
-        shutil.rmtree(repo_dir, ignore_errors=True)
-
-    branch = corpus.source_branch or "HEAD"
-    logger.info("[%s] git clone --depth=1 --branch=%s %s",
-                corpus.name, branch, corpus.source_repo)
-    cmd = [
-        "git", "clone",
-        "--depth=1",
-        "--branch", branch,
-        "--single-branch",
-        corpus.source_repo,
-        str(repo_dir),
-    ]
+    work = Path(tempfile.mkdtemp(prefix=corpus.name + "-", dir=REPOS_CACHE))
+    staged = work / "staged"
+    metadata = {"corpus": corpus.name, "version": corpus.source_version or "unversioned",
+                "ref": corpus.source_branch or "", "subpath": corpus.source_subpath or ""}
     try:
-        subprocess.run(cmd, check=True, capture_output=True, text=True)
-    except subprocess.CalledProcessError as exc:
-        logger.error("[%s] clone échoué : %s", corpus.name, exc.stderr.strip())
-        raise
-
-    # Détermine le sous-chemin à copier.
-    if corpus.source_subpath:
-        source = repo_dir / corpus.source_subpath
-    else:
-        source = repo_dir
-
-    if not source.exists():
-        raise FileNotFoundError(
-            f"[{corpus.name}] sous-chemin '{corpus.source_subpath}' introuvable dans le clone."
-        )
-
-    # On efface l'ancien local_path puis on copie.
-    if corpus.local_path.exists():
-        logger.info("[%s] suppression de l'ancien local_path : %s",
-                    corpus.name, corpus.local_path)
-        shutil.rmtree(corpus.local_path, ignore_errors=True)
-
-    corpus.local_path.parent.mkdir(parents=True, exist_ok=True)
-    logger.info("[%s] copie %s → %s", corpus.name, source, corpus.local_path)
-    shutil.copytree(source, corpus.local_path)
-
-    # Cleanup du clone temporaire.
-    shutil.rmtree(repo_dir, ignore_errors=True)
-
-    # Compte les fichiers indexables.
-    file_count = 0
-    for ext in corpus.file_extensions:
-        file_count += sum(1 for _ in corpus.local_path.rglob(f"*{ext}"))
-    logger.info("[%s] prêt : %d fichiers (%s)",
-                corpus.name, file_count, ", ".join(corpus.file_extensions))
+        if corpus.source_archive:
+            archive = work / "docs.zip"
+            with urlopen(corpus.source_archive, timeout=120) as response, archive.open("wb") as out:
+                shutil.copyfileobj(response, out)
+            metadata.update(source_url=corpus.source_archive,
+                            archive_sha256=hashlib.sha256(archive.read_bytes()).hexdigest())
+            extracted = work / "extracted"
+            with ZipFile(archive) as bundle:
+                for member in bundle.infolist():
+                    target = (extracted / member.filename).resolve()
+                    if extracted.resolve() not in target.parents:
+                        raise ValueError(f"Unsafe archive member: {member.filename}")
+                bundle.extractall(extracted)
+            roots = list(extracted.iterdir())
+            source = roots[0] if len(roots) == 1 and roots[0].is_dir() else extracted
+        else:
+            repo = work / "repo"
+            cmd = ["clone", "--depth=1", "--filter=blob:none", "--sparse", "--single-branch"]
+            if corpus.source_branch:
+                cmd += ["--branch", corpus.source_branch]
+            _git(*cmd, corpus.source_repo, str(repo))
+            if not corpus.source_subpath or corpus.source_subpath == ".":
+                _git("-C", str(repo), "sparse-checkout", "disable")
+            else:
+                _git("-C", str(repo), "sparse-checkout", "set", corpus.source_subpath)
+            source = repo / (corpus.source_subpath or "")
+            metadata.update(source_url=corpus.source_repo,
+                            commit=_git("-C", str(repo), "rev-parse", "HEAD"),
+                            commit_date=_git("-C", str(repo), "show", "-s", "--format=%cI", "HEAD"))
+        if not source.is_dir():
+            raise FileNotFoundError(f"Missing documentation directory: {source}")
+        shutil.copytree(_long_path(source), _long_path(staged), ignore=shutil.ignore_patterns(".git"))
+        files = sorted(p for p in staged.rglob("*") if p.is_file() and p.suffix in corpus.file_extensions)
+        if not files:
+            raise ValueError(f"No indexable files: {corpus.name}")
+        digest = hashlib.sha256()
+        for path in files:
+            digest.update(path.relative_to(staged).as_posix().encode())
+            digest.update(b"\0")
+            digest.update(hashlib.sha256(path.read_bytes()).digest())
+        metadata.update(fetched_at=datetime.now(timezone.utc).isoformat(),
+                        file_count=len(files), content_sha256=digest.hexdigest())
+        (staged / MANIFEST_NAME).write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
+        _install(staged, corpus.local_path)
+        logger.info("[%s] updated: %d files (%s)", corpus.name, len(files), metadata.get("commit", metadata["version"]))
+    finally:
+        _rmtree_force(work)
 
 
 def list_corpora() -> None:
-    print(f"{'Nom':<12} {'Statut':<10} {'Format':<14} {'Description'}")
-    print("-" * 70)
     for c in CORPORA.values():
-        exists = c.local_path.exists() and any(c.local_path.rglob("*"))
-        status = "✓ présent" if exists else "✗ absent"
-        remote = " (distant)" if c.is_remote else " (local)"
-        print(f"{c.name:<12} {status:<10} {c.format + remote:<14} {c.description}")
+        manifest = c.local_path / MANIFEST_NAME
+        meta = json.loads(manifest.read_text(encoding="utf-8")) if manifest.exists() else {}
+        print(f"{c.name:16} {'present' if c.local_path.exists() else 'absent':8} {meta.get('fetched_at', 'untracked')} {meta.get('commit', meta.get('version', ''))}")
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--corpus", help="Nom d'un seul corpus à récupérer.")
-    parser.add_argument("--list", action="store_true",
-                        help="Liste les corpus connus et leur statut local.")
+    parser.add_argument("--corpus", action="append", choices=list(CORPORA))
+    parser.add_argument("--list", action="store_true")
     args = parser.parse_args()
-
     setup_logging("INFO")
-
     if args.list:
         list_corpora()
         return
-
-    targets: list[Corpus]
-    if args.corpus:
-        if args.corpus not in CORPORA:
-            logger.error("Corpus '%s' inconnu. Lance --list pour voir la liste.",
-                         args.corpus)
-            sys.exit(1)
-        targets = [CORPORA[args.corpus]]
-    else:
-        targets = [c for c in CORPORA.values() if c.is_remote]
-
-    if not targets:
-        logger.warning("Aucun corpus distant à récupérer.")
-        return
-
-    logger.info("Récupération de %d corpus...", len(targets))
-    for corpus in targets:
+    targets = [CORPORA[name] for name in args.corpus] if args.corpus else [c for c in CORPORA.values() if c.is_remote]
+    failed = []
+    for c in targets:
+        logger.info("[%s] downloading official documentation", c.name)
         try:
-            fetch_one(corpus)
+            fetch_one(c)
         except Exception as exc:
-            logger.error("[%s] échec : %s", corpus.name, exc)
-    logger.info("Terminé.")
+            detail = exc.stderr if isinstance(exc, subprocess.CalledProcessError) else str(exc)
+            logger.error("[%s] FAILED: %s", c.name, detail)
+            failed.append(c.name)
+    if failed:
+        logger.error("Failed corpora: %s", ", ".join(failed))
+        raise SystemExit(1)
+    logger.info("Updated all %d requested corpora", len(targets))
 
 
 if __name__ == "__main__":

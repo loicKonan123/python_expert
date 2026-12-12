@@ -16,6 +16,12 @@ export type CorpusMeta = {
 };
 
 export const CORPUS_META: Record<Corpus | "unknown", CorpusMeta> = {
+  web_fundamentals: { label: "Fondamentaux du web", color: "text-[#38BDF8]", bgColor: "bg-[#38BDF8]/15 border-[#38BDF8]/30", icon: "school" },
+  web_glossary: { label: "Glossaire du web", color: "text-[#38BDF8]", bgColor: "bg-[#38BDF8]/15 border-[#38BDF8]/30", icon: "dictionary" },
+  http: { label: "HTTP", color: "text-[#38BDF8]", bgColor: "bg-[#38BDF8]/15 border-[#38BDF8]/30", icon: "http" },
+  web_beginners: { label: "Ateliers Microsoft", color: "text-[#38BDF8]", bgColor: "bg-[#38BDF8]/15 border-[#38BDF8]/30", icon: "code" },
+  web_security: { label: "Sécurité web", color: "text-[#38BDF8]", bgColor: "bg-[#38BDF8]/15 border-[#38BDF8]/30", icon: "shield" },
+
   python: {
     label: "Python",
     color: "text-[#FFD43B]",

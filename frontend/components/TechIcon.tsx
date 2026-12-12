@@ -10,6 +10,7 @@
  */
 
 type TechKey =
+  | "web_fundamentals" | "web_glossary" | "http" | "web_beginners" | "web_security"
   | "python" | "fastapi" | "pydantic" | "sqlalchemy" | "httpx" | "pytest"
   | "nextjs" | "typescript" | "tailwind" | "zod" | "tanstack_query" | "vitest"
   | "html" | "css" | "javascript"
@@ -18,6 +19,11 @@ type TechKey =
   | "numpy" | "pandas" | "sklearn" | "pytorch" | "transformers";
 
 const SLUG: Record<TechKey, { slug: string; color: string } | { fallback: string; color: string }> = {
+  web_fundamentals: { fallback: "school", color: "38BDF8" },
+  web_glossary: { fallback: "dictionary", color: "38BDF8" },
+  http: { fallback: "http", color: "38BDF8" },
+  web_beginners: { fallback: "code", color: "38BDF8" },
+  web_security: { fallback: "shield", color: "38BDF8" },
   python:         { slug: "python",        color: "FFD43B" },
   fastapi:        { slug: "fastapi",       color: "009688" },
   pydantic:       { slug: "pydantic",      color: "E92063" },
@@ -87,14 +93,19 @@ export function TechIcon({ tech, size = 24, className = "" }: Props) {
 
 /** Mapping label affichable → clé technique. */
 export const TECH_LABELS: Record<TechKey, string> = {
-  python: "Python 3.14",
+  web_fundamentals: "Fondamentaux MDN",
+  web_glossary: "Glossaire MDN",
+  http: "HTTP",
+  web_beginners: "Ateliers Microsoft",
+  web_security: "Sécurité OWASP",
+  python: "Python 3.15",
   fastapi: "FastAPI",
   pydantic: "Pydantic v2",
   sqlalchemy: "SQLAlchemy",
   httpx: "httpx",
   pytest: "pytest",
   nextjs: "Next.js 16",
-  typescript: "TypeScript 5",
+  typescript: "TypeScript 6",
   tailwind: "Tailwind v4",
   zod: "Zod",
   tanstack_query: "TanStack Query",

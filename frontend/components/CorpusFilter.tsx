@@ -6,6 +6,12 @@ import type { Corpus } from "@/lib/curriculum";
 
 
 const ALL_CORPORA: Corpus[] = [
+  "web_fundamentals",
+  "web_glossary",
+  "http",
+  "web_beginners",
+  "web_security",
+
   "python",
   "fastapi",
   "pydantic",

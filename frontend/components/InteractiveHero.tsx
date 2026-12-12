@@ -65,7 +65,7 @@ const SATELLITES: Satellite[] = [
       question: "Comment match-case un dataclass avec capture ?",
       intro: "Pattern guard sur un attribut :",
       code: `match shape:\n    case Circle(r) if r > 10:\n        print("grand cercle", r)\n    case Square(s):\n        print("carré", s)`,
-      source: "docs.python.org/3.14/tutorial/controlflow.html#match",
+      source: "docs.python.org/3.15/tutorial/controlflow.html#match",
     },
   },
   {

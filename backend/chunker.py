@@ -16,9 +16,11 @@ Chaque chunk reçoit des métadonnées :
 """
 from __future__ import annotations
 
+import json
 import logging
 import re
 from dataclasses import dataclass, field
+from functools import lru_cache
 from pathlib import Path
 from typing import Iterator
 
@@ -169,6 +171,16 @@ def _split_long_text(text: str) -> Iterator[str]:
         yield buffer
 
 
+@lru_cache(maxsize=64)
+def _source_metadata(local_path: Path) -> dict:
+    manifest = local_path / ".source.json"
+    if not manifest.exists():
+        return {}
+    data = json.loads(manifest.read_text(encoding="utf-8"))
+    return {f"source_{key}": data[key] for key in
+            ("version", "ref", "commit", "fetched_at", "content_sha256") if data.get(key)}
+
+
 def _extract_path_metadata(path: Path, corpus: Corpus) -> dict:
     """Dérive corpus + catégorie + module à partir du chemin relatif."""
     try:
@@ -181,6 +193,7 @@ def _extract_path_metadata(path: Path, corpus: Corpus) -> dict:
     module = path.stem
     return {
         "corpus": corpus.name,
+        **_source_metadata(corpus.local_path),
         "source": str(rel).replace("\\", "/"),
         "category": category,
         "module": module,

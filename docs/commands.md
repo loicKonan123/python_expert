@@ -54,13 +54,21 @@ python -m backend.scripts.fetch_docs --list
 python -m backend.scripts.fetch_docs --corpus fastapi
 ```
 
-**Tout récupérer** d'un coup (FastAPI + Pydantic + TypeScript + Tailwind) :
+**Actualiser les 31 corpus documentaires**, y compris les fondamentaux du web :
 
 ```powershell
 python -m backend.scripts.fetch_docs
 ```
 
-Corpus disponibles : `python`, `fastapi`, `pydantic`, `nextjs`, `typescript`, `tailwind`.
+Après un téléchargement réussi, reconstruire un index existant en conservant une sauvegarde :
+
+```powershell
+python -m backend.scripts.refresh_index
+```
+
+Le bilan est enregistré dans `docs-sources/index-refresh.json`.
+`fetch_docs --list` affiche les dates et références des corpus téléchargés.
+Redémarrer le backend après publication.
 
 ---
 

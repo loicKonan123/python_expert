@@ -29,10 +29,11 @@ class Settings(BaseSettings):
     )
 
     # --- Chemins ---
-    docs_dir: Path = PROJECT_ROOT / "python-3.14-docs-text"
+    docs_dir: Path = PROJECT_ROOT / "docs-sources" / "python"
     chroma_dir: Path = PROJECT_ROOT / "chroma_db"
 
     # --- Index vectoriel ---
+    # Identifiant historique conservé pour les installations existantes ; corpus multiversion.
     collection_name: str = "python_docs_3_14"
     embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
 

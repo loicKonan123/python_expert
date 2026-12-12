@@ -19,7 +19,7 @@ export const metadata = {
 };
 
 /**
- * 7 piliers de l'expertise Polaris — du full-stack à l'IA.
+ * 8 piliers de l'expertise Polaris — du full-stack à l'IA.
  * Chaque pilier groupe ses technos avec leurs icônes officielles.
  */
 const PILLARS: Array<{
@@ -29,6 +29,13 @@ const PILLARS: Array<{
   accent: string;
   techs: TechKey[];
 }> = [
+  {
+    title: "Fondamentaux du web",
+    subtitle: "Comprendre les API, HTTP et la sécurité — MDN, Microsoft, OWASP",
+    icon: "school",
+    accent: "#38BDF8",
+    techs: ["web_fundamentals", "web_glossary", "http", "web_beginners", "web_security"],
+  },
   {
     title: "Backend Python",
     subtitle: "Du langage au framework moderne",
@@ -88,6 +95,11 @@ const ALL_TECHS: TechKey[] = PILLARS.flatMap((p) => p.techs);
  * pastille colorée + initiale (glyph) + label. Reproduit fidèlement le HTML.
  */
 const TECH: Record<TechKey, { color: string; glyph: string; label: string }> = {
+  web_fundamentals: { color: "#38BDF8", glyph: "W", label: "Fondamentaux MDN" },
+  web_glossary: { color: "#38BDF8", glyph: "G", label: "Glossaire MDN" },
+  http: { color: "#38BDF8", glyph: "H", label: "HTTP" },
+  web_beginners: { color: "#38BDF8", glyph: "M", label: "Ateliers Microsoft" },
+  web_security: { color: "#38BDF8", glyph: "S", label: "OWASP" },
   python:         { color: "#FFD43B", glyph: "Py", label: "Python" },
   fastapi:        { color: "#009688", glyph: "F",  label: "FastAPI" },
   pydantic:       { color: "#E92063", glyph: "Pd", label: "Pydantic" },
@@ -180,7 +192,7 @@ export default function Landing() {
               <CountUp to={27} />
             </Stat>
             <Stat label="Chunks indexés" color="var(--color-on-surface)">
-              <CountUp to={100962} duration={1800} />
+              <CountUp to={99650} duration={1800} />
             </Stat>
           </div>
 
@@ -233,7 +245,7 @@ export default function Landing() {
                 </p>
                 {/* Mini widget : barres de couverture des 3 plus gros corpus */}
                 <div className="space-y-2 pt-2">
-                  <CoverageBar label="Python 3.14" pct={92} color="#FFD43B" />
+                  <CoverageBar label="Python 3.15" pct={92} color="#FFD43B" />
                   <CoverageBar label="FastAPI" pct={88} color="#009688" />
                   <CoverageBar label="Next.js 16" pct={84} color="#FFFFFF" />
                 </div>
@@ -267,7 +279,7 @@ export default function Landing() {
                 <div className="flex items-start gap-4">
                   <div className="flex-1 min-w-0">
                     <h2 className="text-[22px] font-semibold text-on-surface">
-                      L'expertise dev en 26 corpus
+                      L'expertise dev en 31 corpus
                     </h2>
                     <p className="text-[14px] text-on-surface-variant leading-[1.6] mt-1">
                       Du langage au framework, du frontend au .NET, de l'ORM
@@ -310,7 +322,7 @@ export default function Landing() {
         <Reveal>
           <SectionHeader
             kicker="Stack expert"
-            title="7 piliers, 26 technos, une seule étoile"
+            title="8 piliers, 31 corpus, une seule étoile"
             subtitle="Polaris couvre tout ce dont un dev a besoin pour livrer en production : du code au déploiement, des tests à l'architecture, jusqu'au machine learning."
           />
         </Reveal>
@@ -506,17 +518,17 @@ function ComparisonTable() {
     },
     {
       feature: "Versions",
-      polaris: "Python 3.14, .NET 9, Next.js 16, Tailwind v4",
+      polaris: "Python 3.15, .NET 11, Next.js 16, Tailwind v4",
       generic: "Souvent périmées (knowledge cutoff)",
     },
     {
       feature: "Corpus",
-      polaris: "27 sources officielles (100 962 chunks vectorisés)",
+      polaris: "31 sources documentaires (MDN, Microsoft, OWASP inclus)",
       generic: "Données génériques mélangées",
     },
     {
       feature: "Curriculum guidé",
-      polaris: "525 concepts structurés en 50 niveaux pédagogiques",
+      polaris: "540 concepts structurés en 55 niveaux pédagogiques",
       generic: "Aucun parcours, l'utilisateur se débrouille",
     },
     {

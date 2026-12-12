@@ -39,6 +39,16 @@ class TestCase:
 # Jeu de tests représentatif (étendable)
 # ----------------------------------------------------------------------------
 TESTS: list[TestCase] = [
+    TestCase("What is an API and how do browser APIs work?",
+             "EN-easy", "web_fundamentals", "client-side_apis/introduction"),
+    TestCase("What is DNS, the Domain Name System?",
+             "EN-easy", "web_glossary", "dns"),
+    TestCase("What does HTTP status code 404 Not Found mean?",
+             "EN-easy", "http", "404"),
+    TestCase("How does the Microsoft banking app fetch account data from an API?",
+             "EN-medium", "web_beginners", "7-bank-project"),
+    TestCase("OWASP password storage Argon2id hashing recommendations",
+             "EN-medium", "web_security", "Password_Storage"),
     # ============ EN faciles (réponse précise, vocabulaire de la doc) ============
     TestCase("How do Python decorators work and the @decorator syntax",
              "EN-easy", "python", "reference/compound_stmts"),

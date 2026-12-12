@@ -3,15 +3,17 @@
 Un tuteur de développement moderne qui répond à tes questions **en s'appuyant
 sur la documentation officielle** de 26 technologies, avec citations à la source.
 
-**525 concepts** pré-rédigés répartis en 50 niveaux progressifs, et 7 piliers de corpus :
-- **Backend Python** — Python 3.14 · FastAPI · Pydantic · SQLAlchemy · HTTPX · pytest
+**540 concepts** pré-rédigés répartis en 55 niveaux progressifs, et 8 piliers de corpus :
+- **Fondamentaux du web** : MDN Learn, glossaire, HTTP, cours Microsoft et OWASP
+- **Backend Python** — Python 3.15 · FastAPI · Pydantic · SQLAlchemy · HTTPX · pytest
 - **Frontend Web** — Next.js · TypeScript · Tailwind CSS · Zod · TanStack Query · Vitest
 - **Standards web (MDN)** — HTML · CSS · JavaScript
 - **Écosystème .NET** — C# · ASP.NET Core · EF Core
 - **Architecture & DevOps** — 12-Factor · Docker · GitHub Actions
 - **IA / Machine Learning** — NumPy · Pandas · scikit-learn · PyTorch · Hugging Face Transformers
 
-**100 962 chunks** indexés depuis les docs officielles (~700 MB de connaissance brute).
+Les documentations sont découpées en passages et indexées localement ; le total
+dépend des versions récupérées. La commande d’indexation affiche le nombre exact.
 
 ---
 
@@ -27,6 +29,29 @@ sur la documentation officielle** de 26 technologies, avec citations à la sourc
 - **100% local possible** via Ollama, ou via DeepSeek pour la qualité.
 
 ---
+
+## Fondamentaux du web
+
+Cinq corpus GitHub complètent les références HTML, CSS et JavaScript :
+
+| Corpus | Source | Contenu |
+| --- | --- | --- |
+| `web_fundamentals` | [MDN](https://github.com/mdn/content/tree/main/files/en-us/learn_web_development) | Fonctionnement du web, API, formulaires, frontend et backend |
+| `web_glossary` | [MDN](https://github.com/mdn/content/tree/main/files/en-us/glossary) | Définitions et vocabulaire |
+| `http` | [MDN](https://github.com/mdn/content/tree/main/files/en-us/web/http) | Requêtes, réponses, cookies, CORS et cache |
+| `web_beginners` | [Microsoft](https://github.com/microsoft/Web-Dev-For-Beginners) | Cours et projets pratiques ; traductions exclues de l’index |
+| `web_security` | [OWASP](https://github.com/OWASP/CheatSheetSeries/tree/master/cheatsheets) | Authentification, autorisation et sécurité applicative |
+
+Ces sources sont accessibles dans les filtres et dans cinq niveaux introductifs
+du parcours. Pour télécharger puis indexer uniquement ces ajouts :
+
+```powershell
+python -m backend.scripts.fetch_docs --corpus web_fundamentals --corpus web_glossary --corpus http --corpus web_beginners --corpus web_security
+python -m backend.scripts.build_index --corpus web_fundamentals --corpus web_glossary --corpus http --corpus web_beginners --corpus web_security
+```
+
+Les fichiers `.source.json` conservent le commit et la date de récupération.
+Les licences et conditions d’attribution restent celles des dépôts sources.
 
 ## Démarrage rapide
 
@@ -74,8 +99,7 @@ python -m backend.scripts.fetch_docs
 # Ou un seul corpus à la fois :
 python -m backend.scripts.fetch_docs --corpus pytorch
 
-# Télécharge aussi la doc Python 3.14 brute depuis docs.python.org
-# et extrais l'archive dans ./python-3.14-docs-text/
+# Python est téléchargé automatiquement depuis docs.python.org.
 
 # Construit l'index vectoriel complet (~30 min)
 python -m backend.scripts.build_index
@@ -83,6 +107,30 @@ python -m backend.scripts.build_index
 # Ou réindexe uniquement certains corpus (incrémental, le reste est conservé) :
 python -m backend.scripts.build_index --corpus numpy --corpus pytorch
 ```
+
+### Actualiser les documentations existantes
+
+```powershell
+python -m backend.scripts.fetch_docs
+python -m backend.scripts.refresh_index
+```
+
+Le téléchargement vérifie chaque corpus avant de remplacer sa copie locale.
+Un fichier `.source.json` conserve la date UTC, la référence Git et le commit
+(ou le SHA-256 de l’archive Python). `--list` affiche cet état.
+Une erreur de téléchargement produit un code de sortie non nul : corriger le
+corpus concerné avant de réindexer.
+
+`refresh_index` nécessite un index existant et le modèle d’embedding en cache.
+Il vérifie la compatibilité des anciens embeddings, réutilise les passages
+inchangés et publie la nouvelle collection après validation. L’ancienne
+collection est conservée comme sauvegarde ; son nom figure dans
+`docs-sources/index-refresh.json`. Redémarrer le backend s’il était déjà lancé.
+
+Python suit la série stable 3.15 et Next.js le tag 16.4.6. Les autres corpus
+suivent les branches officielles indiquées dans `backend/corpora.py` ; certaines
+peuvent inclure des fonctionnalités en développement. Actualiser les docs
+ne met pas à jour les dépendances de l’application.
 
 ### 4. Lancer (2 terminaux)
 
@@ -127,9 +175,9 @@ npm run dev
                             │
 ┌─────────────────────────────────────────────────────────────┐
 │                  Corpus documentaires (~15 MB)              │
-│  python-3.14-docs-text/   docs-sources/fastapi/             │
+│  docs-sources/python/   docs-sources/fastapi/               │
 │  docs-sources/pydantic/   docs-sources/typescript/          │
-│  docs-sources/tailwind/   frontend/node_modules/next/docs   │
+│  docs-sources/tailwind/   docs-sources/nextjs/              │
 └─────────────────────────────────────────────────────────────┘
 ```
 
@@ -155,7 +203,7 @@ python_expert/
 ├── backend/
 │   ├── main.py                 # App FastAPI + lifespan
 │   ├── config.py               # Pydantic Settings (env: PYEXPERT_*)
-│   ├── corpora.py              # Manifeste des 26 corpus documentaires
+│   ├── corpora.py              # Manifeste des 31 corpus documentaires
 │   ├── chunker.py              # Découpe multi-format (sphinx, markdown, mdx)
 │   ├── rag.py                  # RAG Engine (embeddings + ChromaDB)
 │   ├── prompts.py              # Système + rewriting
@@ -178,7 +226,7 @@ python_expert/
 │   │   ├── CodeBlock.tsx       # Monaco + bouton Run + output sandbox
 │   │   ├── ConversationsMenu.tsx # Historique des threads + export MD
 │   │   ├── CorpusFilter.tsx    # Chips de filtre par techno
-│   │   ├── Sidebar.tsx         # Curriculum 50 niveaux × 525 concepts
+│   │   ├── Sidebar.tsx         # Curriculum 55 niveaux × 540 concepts
 │   │   └── TopBar.tsx          # Health, usage live, nouvelle conv
 │   └── lib/                    # api.ts, conversations.ts, curriculum.ts
 │

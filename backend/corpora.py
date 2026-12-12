@@ -36,6 +36,8 @@ class Corpus:
     source_repo: str | None = None     # URL git
     source_branch: str | None = None   # branche / tag
     source_subpath: str | None = None  # chemin DANS le repo
+    source_archive: str | None = None  # archive ZIP officielle (Python)
+    source_version: str | None = None
 
     # Patterns de chemins à ignorer (récursif). Sert pour le corpus de code
     # afin d'éviter d'indexer node_modules, .next, etc.
@@ -43,7 +45,7 @@ class Corpus:
 
     @property
     def is_remote(self) -> bool:
-        return self.source_repo is not None
+        return self.source_repo is not None or self.source_archive is not None
 
 
 # Tous les corpus connus. L'ordre n'a pas d'importance — chaque chunk porte son
@@ -52,16 +54,77 @@ DOCS_ROOT = PROJECT_ROOT / "docs-sources"
 
 CORPORA: dict[str, Corpus] = {
 
+    # Fondamentaux du web : cours, vocabulaire, protocole et sécurité.
+    "web_fundamentals": Corpus(
+        name="web_fundamentals",
+        description="Fondamentaux du web (MDN)",
+        local_path=DOCS_ROOT / "web_fundamentals",
+        format="markdown",
+        file_extensions=(".md",),
+        source_repo="https://github.com/mdn/content.git",
+        source_branch="main",
+        source_subpath="files/en-us/learn_web_development",
+    ),
+
+    "web_glossary": Corpus(
+        name="web_glossary",
+        description="Glossaire du web (MDN)",
+        local_path=DOCS_ROOT / "web_glossary",
+        format="markdown",
+        file_extensions=(".md",),
+        source_repo="https://github.com/mdn/content.git",
+        source_branch="main",
+        source_subpath="files/en-us/glossary",
+    ),
+
+    "http": Corpus(
+        name="http",
+        description="HTTP (MDN)",
+        local_path=DOCS_ROOT / "http",
+        format="markdown",
+        file_extensions=(".md",),
+        source_repo="https://github.com/mdn/content.git",
+        source_branch="main",
+        source_subpath="files/en-us/web/http",
+    ),
+
+    "web_beginners": Corpus(
+        name="web_beginners",
+        description="Web Dev for Beginners (Microsoft)",
+        local_path=DOCS_ROOT / "web_beginners",
+        format="markdown",
+        file_extensions=(".md",),
+        source_repo="https://github.com/microsoft/Web-Dev-For-Beginners.git",
+        source_branch="main",
+        source_subpath=".",
+        exclude_patterns=("translations", "node_modules", ".github", ".devcontainer",
+                          "quiz-app", "lesson-template", "AGENTS.md", "CLAUDE.md",
+                          "CONTRIBUTING.md", "CODE_OF_CONDUCT.md", "SECURITY.md",
+                          "SUPPORT.md", "CHANGELOG.md", "VALIDATION_REPORT.md"),
+    ),
+
+    "web_security": Corpus(
+        name="web_security",
+        description="Sécurité web (OWASP)",
+        local_path=DOCS_ROOT / "web_security",
+        format="markdown",
+        file_extensions=(".md",),
+        source_repo="https://github.com/OWASP/CheatSheetSeries.git",
+        source_branch="master",
+        source_subpath="cheatsheets",
+    ),
+
+
+
     # --------------------------------------------------------- Python officiel
     "python": Corpus(
         name="python",
-        description="Python 3.14 (référence officielle)",
-        # On garde l'emplacement historique pour ne pas casser l'existant.
-        local_path=PROJECT_ROOT / "python-3.14-docs-text",
+        description="Python 3.15 (référence officielle)",
+        local_path=DOCS_ROOT / "python",
         format="sphinx-text",
         file_extensions=(".txt",),
-        # Téléchargeable depuis https://docs.python.org/3.14/download.html
-        # (pas un repo git facile à cloner — l'utilisateur télécharge l'archive).
+        source_archive="https://docs.python.org/3.15/archives/python-3.15-docs-text.zip",
+        source_version="3.15",
     ),
 
     # --------------------------------------------------------------- FastAPI
@@ -92,10 +155,13 @@ CORPORA: dict[str, Corpus] = {
     "nextjs": Corpus(
         name="nextjs",
         description="Next.js (App Router)",
-        # Déjà disponible localement via npm install — pas besoin de cloner.
-        local_path=PROJECT_ROOT / "frontend" / "node_modules" / "next" / "dist" / "docs",
-        format="markdown",
-        file_extensions=(".md",),
+        local_path=DOCS_ROOT / "nextjs",
+        format="mdx",
+        file_extensions=(".md", ".mdx"),
+        source_repo="https://github.com/vercel/next.js.git",
+        source_branch="v16.4.6",
+        source_subpath="docs",
+        source_version="16.4.6",
     ),
 
     # ------------------------------------------------------------ TypeScript
