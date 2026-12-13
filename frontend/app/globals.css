@@ -572,12 +572,11 @@ html[data-theme="dark"] .shell-deep {
   }
   html.snap-landing .snap-section {
     scroll-snap-align: start;
-    /* Chaque section = exactement 1 écran. Le contenu est centré
-       verticalement (flex justify-center dans le JSX) et l'overflow est
-       masqué pour garantir le "une page = une section". */
-    height: 100vh;
-    height: 100dvh;
-    overflow: hidden;
+    /* Les parcours et domaines peuvent dépasser un écran sans être coupés. */
+    min-height: 100vh;
+    min-height: 100dvh;
+    height: auto;
+    overflow: visible;
   }
 }
 

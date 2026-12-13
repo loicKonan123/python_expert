@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, JetBrains_Mono } from "next/font/google";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
+import { CURRICULUM_STATS, DOCUMENT_CORPORA_COUNT } from "@/lib/curriculum-stats";
 import "./globals.css";
 
 const geist = Geist({
@@ -20,8 +21,12 @@ export const metadata: Metadata = {
     template: "%s · Polaris",
   },
   description:
-    "Tuteur dev qui ne ment pas, du full-stack à l'IA : chaque réponse est citée dans la doc officielle de 26 technologies — de Python à PyTorch, de Next.js aux Transformers — et le code généré peut être exécuté en direct.",
+    `Apprends le web, le mobile Android et iOS, la sécurité et le développement avec ${CURRICULUM_STATS.concepts} concepts en ${CURRICULUM_STATS.levels} niveaux et ${DOCUMENT_CORPORA_COUNT} corpus documentaires officiels.`,
   keywords: [
+    "Flutter",
+    "Dart",
+    "React Native",
+    "Expo",
     "Python",
     "FastAPI",
     "Pydantic",
@@ -31,6 +36,10 @@ export const metadata: Metadata = {
     "RAG",
     "tuteur",
     "documentation",
+    "fondamentaux web",
+    "sécurité applicative",
+    "OWASP",
+    "MDN",
     "Polaris",
   ],
   authors: [{ name: "Loïc Konan", url: "https://github.com/loicKonan123" }],
@@ -40,14 +49,14 @@ export const metadata: Metadata = {
     locale: "fr_FR",
     title: "Polaris — Le tuteur dev qui ne ment pas",
     description:
-      "RAG local sur 13 corpus officiels. Chaque réponse est sourcée, chaque code est exécuté.",
+      `Du web à la sécurité applicative : ${CURRICULUM_STATS.concepts} concepts, des ateliers et des quiz appuyés sur les documentations officielles.`,
     siteName: "Polaris",
   },
   twitter: {
     card: "summary_large_image",
     title: "Polaris — Le tuteur dev qui ne ment pas",
     description:
-      "RAG local sur 13 corpus officiels. Chaque réponse est sourcée, chaque code est exécuté.",
+      `Du web à la sécurité applicative : ${CURRICULUM_STATS.concepts} concepts, des ateliers et des quiz appuyés sur les documentations officielles.`,
   },
   icons: {
     icon: "/icon.svg",

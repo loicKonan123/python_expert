@@ -6,6 +6,7 @@ import type { Corpus } from "@/lib/curriculum";
 
 
 const ALL_CORPORA: Corpus[] = [
+  "dart", "flutter", "react", "react_native", "expo",
   "web_fundamentals",
   "web_glossary",
   "http",

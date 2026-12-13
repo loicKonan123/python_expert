@@ -186,7 +186,7 @@ export default function Home() {
 
   // ===== Soumission =====
   const submit = useCallback(
-    (question: string, historyOverride?: HistoryMessage[]) => {
+    (question: string, historyOverride?: HistoryMessage[], corporaOverride?: Corpus[]) => {
       const q = question.trim();
       if (!q || busy || !currentId) return;
 
@@ -216,7 +216,7 @@ export default function Home() {
       setBusy(true);
 
       let bufferedSources: Source[] = [];
-      const corporaForCall = currentConv?.corpora ?? [];
+      const corporaForCall = corporaOverride ?? currentConv?.corpora ?? [];
 
       cancelRef.current = askStream(
         q,
@@ -314,8 +314,16 @@ export default function Home() {
   }
 
   function pickConcept(concept: Concept, level: Level) {
+    if (busy || !currentId) return;
     setActiveLevelNum(level.num);
-    submit(concept.en);
+    if (level.sources?.length) {
+      const corpora: Corpus[] = [level.corpus];
+      setCurrentCorpora(corpora);
+      // Pass the filter explicitly: the React state update is asynchronous.
+      submit(concept.en, undefined, corpora);
+    } else {
+      submit(concept.en);
+    }
   }
 
   function regenerate(botMessageId: string) {

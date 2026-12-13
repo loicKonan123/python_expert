@@ -54,6 +54,40 @@ DOCS_ROOT = PROJECT_ROOT / "docs-sources"
 
 CORPORA: dict[str, Corpus] = {
 
+    # Mobile : sources officielles, prérequis et guides Android/iOS.
+    "dart": Corpus(
+        name="dart", description="Dart (documentation officielle)",
+        local_path=DOCS_ROOT / "dart", format="markdown", file_extensions=(".md",),
+        source_repo="https://github.com/dart-lang/site-www.git", source_branch="main",
+        source_subpath="src/content", exclude_patterns=("blog", "community"),
+    ),
+    "flutter": Corpus(
+        name="flutter", description="Flutter (documentation officielle)",
+        local_path=DOCS_ROOT / "flutter", format="markdown", file_extensions=(".md",),
+        source_repo="https://github.com/flutter/website.git", source_branch="main",
+        source_subpath="sites/docs/src/content",
+        exclude_patterns=("release", "breaking-changes"),
+    ),
+    "react": Corpus(
+        name="react", description="React (apprentissage et référence officiels)",
+        local_path=DOCS_ROOT / "react", format="mdx", file_extensions=(".md", ".mdx"),
+        source_repo="https://github.com/reactjs/react.dev.git", source_branch="main",
+        source_subpath="src/content", exclude_patterns=("blog", "community", "errors", "warnings"),
+    ),
+    "react_native": Corpus(
+        name="react_native", description="React Native 0.89 (documentation officielle)",
+        local_path=DOCS_ROOT / "react_native", format="mdx", file_extensions=(".md", ".mdx"),
+        source_repo="https://github.com/react/react-native-website.git", source_branch="main",
+        source_subpath="website/versioned_docs/version-0.89", source_version="0.89",
+    ),
+    "expo": Corpus(
+        name="expo", description="Expo (guides et référence SDK 58)",
+        local_path=DOCS_ROOT / "expo", format="mdx", file_extensions=(".md", ".mdx"),
+        source_repo="https://github.com/expo/expo.git", source_branch="main",
+        source_subpath="docs/pages", source_version="SDK 58 + guides main",
+        exclude_patterns=("archive", "ja", "internal", "unversioned", "v55.0.0", "v56.0.0", "v57.0.0", "v59.0.0"),
+    ),
+
     # Fondamentaux du web : cours, vocabulaire, protocole et sécurité.
     "web_fundamentals": Corpus(
         name="web_fundamentals",

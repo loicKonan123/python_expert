@@ -7,6 +7,11 @@ import { MaterialIcon } from "./MaterialIcon";
 
 /** Couleurs et icônes par techno — sert aux séparateurs et accents. */
 const CORPUS_META: Record<Corpus, { label: string; color: string; icon: string }> = {
+  dart: { label: "Dart", color: "text-[#54C5F8]", icon: "code" },
+  flutter: { label: "Flutter", color: "text-[#54C5F8]", icon: "smartphone" },
+  react: { label: "React", color: "text-[#61DAFB]", icon: "code" },
+  react_native: { label: "React Native", color: "text-[#61DAFB]", icon: "smartphone" },
+  expo: { label: "Expo", color: "text-[#CBD5E1]", icon: "phone_iphone" },
   web_fundamentals: { label: "Fondamentaux du web", color: "text-[#38BDF8]", icon: "school" },
   web_glossary: { label: "Glossaire du web", color: "text-[#38BDF8]", icon: "dictionary" },
   http: { label: "HTTP", color: "text-[#38BDF8]", icon: "http" },
@@ -163,33 +168,48 @@ export function Sidebar({ open, activeLevelNum, onPickConcept, onClose }: Props)
               </button>
 
               {isExpanded && (
-                <ul className="ml-3 pl-3 relative space-y-0.5 [&::before]:content-[''] [&::before]:absolute [&::before]:left-0 [&::before]:top-0 [&::before]:bottom-2 [&::before]:w-px [&::before]:bg-gradient-to-b [&::before]:from-accent/40 [&::before]:via-action/30 [&::before]:to-transparent">
-                  {level.concepts.map((c, idx) => {
-                    const realIdx =
-                      CURRICULUM.find((l) => l.num === level.num)?.concepts.indexOf(c) ?? idx;
-                    return (
-                      <li key={`${level.num}.${realIdx}`}>
-                        <button
-                          onClick={() => pickAndMaybeClose(c, level)}
-                          className="w-full text-left px-3 py-1.5 rounded-md text-[13px] text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors group"
-                          title={c.en}
-                        >
-                          <div className="flex items-baseline gap-2">
-                            <span className="font-mono text-[10px] text-primary opacity-80 shrink-0">
-                              {level.num}.{realIdx + 1}
-                            </span>
-                            <span className="truncate group-hover:text-on-surface">
-                              {c.fr}
-                            </span>
-                          </div>
-                          <div className="text-[11px] text-on-surface-variant/60 ml-7 truncate">
-                            {c.obj}
-                          </div>
-                        </button>
-                      </li>
-                    );
-                  })}
-                </ul>
+                <>
+                  {level.sources && (
+                    <div className="ml-6 px-3 py-2 text-[11px] text-on-surface-variant">
+                    <p className="mb-1 font-medium">Sources officielles</p>
+                      <div className="flex flex-wrap gap-x-3 gap-y-1">
+                        {level.sources.map((source) => (
+                          <a key={source.url} href={source.url} target="_blank" rel="noopener noreferrer"
+                            className="text-primary underline underline-offset-2 hover:text-on-surface">
+                            {source.label}
+                          </a>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  <ul className="ml-3 pl-3 relative space-y-0.5 [&::before]:content-[''] [&::before]:absolute [&::before]:left-0 [&::before]:top-0 [&::before]:bottom-2 [&::before]:w-px [&::before]:bg-gradient-to-b [&::before]:from-accent/40 [&::before]:via-action/30 [&::before]:to-transparent">
+                    {level.concepts.map((c, idx) => {
+                      const realIdx =
+                        CURRICULUM.find((l) => l.num === level.num)?.concepts.indexOf(c) ?? idx;
+                      return (
+                        <li key={`${level.num}.${realIdx}`}>
+                          <button
+                            onClick={() => pickAndMaybeClose(c, level)}
+                            className="w-full text-left px-3 py-1.5 rounded-md text-[13px] text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors group"
+                            title={c.en}
+                          >
+                            <div className="flex items-baseline gap-2">
+                              <span className="font-mono text-[10px] text-primary opacity-80 shrink-0">
+                                {level.num}.{realIdx + 1}
+                              </span>
+                              <span className="truncate group-hover:text-on-surface">
+                                {c.fr}
+                              </span>
+                            </div>
+                            <div className="text-[11px] text-on-surface-variant/60 ml-7 truncate">
+                              {c.obj}
+                            </div>
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </>
               )}
             </div>
           );

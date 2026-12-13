@@ -1,5 +1,8 @@
 "use client";
 
+import { useState } from "react";
+import { LearningIcon, type LearningIconName } from "./LearningIcon";
+
 /**
  * Icône de techno avec SVG officiel via simpleicons.org CDN.
  *
@@ -10,6 +13,7 @@
  */
 
 type TechKey =
+  | "dart" | "flutter" | "react" | "react_native" | "expo"
   | "web_fundamentals" | "web_glossary" | "http" | "web_beginners" | "web_security"
   | "python" | "fastapi" | "pydantic" | "sqlalchemy" | "httpx" | "pytest"
   | "nextjs" | "typescript" | "tailwind" | "zod" | "tanstack_query" | "vitest"
@@ -19,6 +23,11 @@ type TechKey =
   | "numpy" | "pandas" | "sklearn" | "pytorch" | "transformers";
 
 const SLUG: Record<TechKey, { slug: string; color: string } | { fallback: string; color: string }> = {
+  dart: { slug: "dart", color: "54C5F8" },
+  flutter: { slug: "flutter", color: "54C5F8" },
+  react: { slug: "react", color: "61DAFB" },
+  react_native: { slug: "react", color: "61DAFB" },
+  expo: { slug: "expo", color: "CBD5E1" },
   web_fundamentals: { fallback: "school", color: "38BDF8" },
   web_glossary: { fallback: "dictionary", color: "38BDF8" },
   http: { fallback: "http", color: "38BDF8" },
@@ -58,41 +67,48 @@ type Props = {
   className?: string;
 };
 
+const LOCAL_ICONS: Partial<Record<TechKey, LearningIconName>> = {
+  web_fundamentals: "globe", web_glossary: "book", http: "network",
+  web_beginners: "workshop", web_security: "shield", httpx: "network", twelve_factor: "architecture",
+};
+
 export function TechIcon({ tech, size = 24, className = "" }: Props) {
+  const [failedIcon, setFailedIcon] = useState<TechKey | null>(null);
   const entry = SLUG[tech];
   if (!entry) return null;
+
+  const localIcon = LOCAL_ICONS[tech];
+  if (localIcon || failedIcon === tech || !("slug" in entry)) {
+    return <span className={`inline-flex shrink-0 ${className}`} style={{ color: `#${entry.color}` }}>
+      <LearningIcon name={localIcon ?? "code"} size={size} />
+    </span>;
+  }
 
   if ("slug" in entry) {
     return (
       <img
         src={`https://cdn.simpleicons.org/${entry.slug}/${entry.color}`}
-        alt={tech}
+        alt={TECH_LABELS[tech]}
         width={size}
         height={size}
         loading="lazy"
+        onError={() => setFailedIcon(tech)}
         className={className}
         style={{ filter: "drop-shadow(0 1px 2px rgba(0,0,0,0.3))" }}
       />
     );
   }
 
-  // Fallback : Material Symbol coloré pour les technos sans icône simpleicons
-  return (
-    <span
-      className={`material-symbols-rounded ${className}`}
-      style={{
-        fontSize: size,
-        color: `#${entry.color}`,
-        filter: "drop-shadow(0 1px 2px rgba(0,0,0,0.3))",
-      }}
-    >
-      {entry.fallback}
-    </span>
-  );
+  return null;
 }
 
 /** Mapping label affichable → clé technique. */
 export const TECH_LABELS: Record<TechKey, string> = {
+  dart: "Dart",
+  flutter: "Flutter",
+  react: "React",
+  react_native: "React Native",
+  expo: "Expo",
   web_fundamentals: "Fondamentaux MDN",
   web_glossary: "Glossaire MDN",
   http: "HTTP",

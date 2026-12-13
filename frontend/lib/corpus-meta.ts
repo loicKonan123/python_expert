@@ -16,6 +16,11 @@ export type CorpusMeta = {
 };
 
 export const CORPUS_META: Record<Corpus | "unknown", CorpusMeta> = {
+  dart: { label: "Dart", color: "text-[#54C5F8]", bgColor: "bg-[#54C5F8]/15 border-[#54C5F8]/30", icon: "code" },
+  flutter: { label: "Flutter", color: "text-[#54C5F8]", bgColor: "bg-[#54C5F8]/15 border-[#54C5F8]/30", icon: "smartphone" },
+  react: { label: "React", color: "text-[#61DAFB]", bgColor: "bg-[#61DAFB]/15 border-[#61DAFB]/30", icon: "code" },
+  react_native: { label: "React Native", color: "text-[#61DAFB]", bgColor: "bg-[#61DAFB]/15 border-[#61DAFB]/30", icon: "smartphone" },
+  expo: { label: "Expo", color: "text-[#CBD5E1]", bgColor: "bg-[#CBD5E1]/15 border-[#CBD5E1]/30", icon: "phone_iphone" },
   web_fundamentals: { label: "Fondamentaux du web", color: "text-[#38BDF8]", bgColor: "bg-[#38BDF8]/15 border-[#38BDF8]/30", icon: "school" },
   web_glossary: { label: "Glossaire du web", color: "text-[#38BDF8]", bgColor: "bg-[#38BDF8]/15 border-[#38BDF8]/30", icon: "dictionary" },
   http: { label: "HTTP", color: "text-[#38BDF8]", bgColor: "bg-[#38BDF8]/15 border-[#38BDF8]/30", icon: "http" },

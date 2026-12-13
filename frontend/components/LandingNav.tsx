@@ -21,8 +21,9 @@ import { ThemeToggle } from "./ThemeToggle";
 type Section = { id: string; label: string };
 
 const SECTIONS: Section[] = [
+  { id: "parcours", label: "Parcours" },
+  { id: "stack", label: "Domaines" },
   { id: "how", label: "Concept" },
-  { id: "brand", label: "Identité" },
   { id: "comparison", label: "Comparaison" },
 ];
 

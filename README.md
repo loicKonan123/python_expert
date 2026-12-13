@@ -1,15 +1,31 @@
 # Python Expert — tuteur RAG multi-corpus
 
 Un tuteur de développement moderne qui répond à tes questions **en s'appuyant
-sur la documentation officielle** de 26 technologies, avec citations à la source.
+sur 36 corpus de documentation officielle**, avec citations à la source.
 
-**540 concepts** pré-rédigés répartis en 55 niveaux progressifs, et 8 piliers de corpus :
-- **Fondamentaux du web** : MDN Learn, glossaire, HTTP, cours Microsoft et OWASP
+**756 concepts** pré-rédigés répartis en 74 niveaux progressifs, et 11 domaines sur la page d’accueil.
+
+Les parcours mobiles ajoutent **96 sujets, 12 ateliers et 12 quiz** :
+
+| Parcours | Niveaux | Progression | Documentation officielle GitHub |
+| --- | --- | --- | --- |
+| Dart et Flutter | DART1–DART2, FL1–FL4 | Langage, asynchrone, interfaces, navigation, données, architecture, tests et publication Android/iOS | [Dart](https://github.com/dart-lang/site-www), [Flutter](https://github.com/flutter/website) |
+| React Native et Expo | REACT1–REACT2, RN1–RN2, EXPO1–EXPO2 | React, composants natifs, permissions, stockage sécurisé, navigation, tests et distribution | [React](https://github.com/reactjs/react.dev), [React Native](https://github.com/react/react-native-website), [Expo](https://github.com/expo/expo) |
+
+Les corpus React Native et Expo ciblent respectivement la documentation 0.89 et le SDK 58 avec les guides généraux. La version React Native d'un projet Expo doit suivre la compatibilité de son SDK. Les sources téléchargées enregistrent leur provenance dans `.source.json`.
+
+Sur Windows, les parcours permettent de préparer le code Android et iOS. Une compilation iOS locale nécessite macOS et Xcode ; Expo propose aussi une compilation cloud. Polaris explique ces procédures, mais n'exécute pas les applications natives dans son aperçu web.
+
+- **Mobile Flutter** — Dart · Flutter
+- **Mobile React Native** — React · React Native · Expo
+- **Fondamentaux du web** — MDN Learn, glossaire, HTTP et cours Microsoft
+- **Sécurité applicative** — OWASP Cheat Sheet Series
 - **Backend Python** — Python 3.15 · FastAPI · Pydantic · SQLAlchemy · HTTPX · pytest
 - **Frontend Web** — Next.js · TypeScript · Tailwind CSS · Zod · TanStack Query · Vitest
 - **Standards web (MDN)** — HTML · CSS · JavaScript
 - **Écosystème .NET** — C# · ASP.NET Core · EF Core
-- **Architecture & DevOps** — 12-Factor · Docker · GitHub Actions
+- **Architecture** — 12-Factor
+- **DevOps** — Docker · GitHub Actions
 - **IA / Machine Learning** — NumPy · Pandas · scikit-learn · PyTorch · Hugging Face Transformers
 
 Les documentations sont découpées en passages et indexées localement ; le total
@@ -42,7 +58,7 @@ Cinq corpus GitHub complètent les références HTML, CSS et JavaScript :
 | `web_beginners` | [Microsoft](https://github.com/microsoft/Web-Dev-For-Beginners) | Cours et projets pratiques ; traductions exclues de l’index |
 | `web_security` | [OWASP](https://github.com/OWASP/CheatSheetSeries/tree/master/cheatsheets) | Authentification, autorisation et sécurité applicative |
 
-Ces sources sont accessibles dans les filtres et dans cinq niveaux introductifs
+Ces sources sont accessibles dans les filtres et dans huit niveaux introductifs
 du parcours. Pour télécharger puis indexer uniquement ces ajouts :
 
 ```powershell
@@ -52,6 +68,57 @@ python -m backend.scripts.build_index --corpus web_fundamentals --corpus web_glo
 
 Les fichiers `.source.json` conservent le commit et la date de récupération.
 Les licences et conditions d’attribution restent celles des dépôts sources.
+
+### Parcours des fondamentaux du web
+
+Le parcours WEB contient **79 entrées** dans `frontend/lib/web-curriculum.ts` :
+
+| Niveau | Entrées | Sujets |
+| --- | ---: | --- |
+| WEB1 — Comprendre le web | 12 | Navigateur, fichiers, HTML, CSS, DOM, événements, fetch |
+| WEB2 — Vocabulaire | 10 | DOM, origine, CRUD, asynchrone, sémantique, SPA, responsive |
+| WEB3 — HTTP | 12 | Méthodes, en-têtes, cache, redirections, HTTPS, compression |
+| WEB4 — Projets Microsoft | 10 | Git, DOM, formulaires, navigation, état, projet bancaire |
+| WEB5 — Bases de sécurité | 11 | Validation serveur, secrets, affichage, permissions, erreurs, dépendances |
+| WEB6 — Accessibilité | 8 | HTML natif, clavier, labels, médias, responsive, ARIA |
+| WEB7 — Outils et tests | 8 | Inspecteur, console, débogage, paquets, build, tests navigateur |
+| WEB8 — Côté serveur | 8 | Sites dynamiques, requêtes, frameworks, données, formulaires, templates |
+
+Ces niveaux comprennent sept ateliers guidés et huit quiz. Les questions utilisent
+les documentations officielles MDN, Microsoft et OWASP déjà indexées. Les liens
+GitHub sont affichés dans chaque niveau ; choisir un sujet sélectionne le corpus
+correspondant pour la question et ses suites. Le filtre reste modifiable.
+
+### Sécurité applicative avancée
+
+Après « Sécuriser les bases », quatre niveaux proposent **56 questions guidées** :
+
+Chaque niveau conserve ses huit sujets initiaux, puis ajoute quatre
+approfondissements, un atelier guidé et un quiz interactif : **14 entrées par niveau**.
+Les ateliers demandent d’abord une proposition de l’apprenant ; les quiz posent
+une question à la fois avant de fournir une correction sourcée.
+
+| Niveau | Contenu |
+| --- | --- |
+| SEC1 — Identité et accès | OAuth2/OIDC, PKCE, jetons, JWT, sessions, permissions, MFA, récupération de compte |
+| SEC2 — Sécurité des API | REST, BOLA/IDOR, permissions par fonction, mass assignment, GraphQL, quotas, CORS, webhooks |
+| SEC3 — Protection des applications | Injections SQL et commandes, XSS, CSP, CSRF, SSRF, fichiers, désérialisation |
+| SEC4 — Architecture et exploitation | Modélisation des menaces, secrets, clés, logs, dépendances, SBOM, CI/CD, conteneurs |
+
+Les approfondissements couvrent notamment les passkeys, l’isolation multi-tenant,
+les tests de permissions, WebSockets, gRPC, les workflows métier, NoSQL, SSTI,
+les chemins de fichiers, XXE, la surface d’attaque, la segmentation réseau,
+la sécurité des bases de données et la revue de code.
+
+Les questions ciblent le corpus `web_security`, déjà indexé depuis le dépôt
+officiel [OWASP Cheat Sheet Series](https://github.com/OWASP/CheatSheetSeries).
+Chaque niveau affiche des liens GitHub vers les fiches correspondantes.
+Les questions demandent des protections, leurs limites et des vérifications
+défensives. Il s’agit de raccourcis pédagogiques, pas d’un audit de sécurité
+du code de Polaris ni d’une certification OWASP.
+
+Le parcours est défini dans `frontend/lib/security-curriculum.ts`.
+Aucune réindexation n’est nécessaire si le corpus OWASP a déjà été installé.
 
 ## Démarrage rapide
 
@@ -203,7 +270,7 @@ python_expert/
 ├── backend/
 │   ├── main.py                 # App FastAPI + lifespan
 │   ├── config.py               # Pydantic Settings (env: PYEXPERT_*)
-│   ├── corpora.py              # Manifeste des 31 corpus documentaires
+│   ├── corpora.py              # Manifeste des 36 corpus documentaires
 │   ├── chunker.py              # Découpe multi-format (sphinx, markdown, mdx)
 │   ├── rag.py                  # RAG Engine (embeddings + ChromaDB)
 │   ├── prompts.py              # Système + rewriting
@@ -226,7 +293,7 @@ python_expert/
 │   │   ├── CodeBlock.tsx       # Monaco + bouton Run + output sandbox
 │   │   ├── ConversationsMenu.tsx # Historique des threads + export MD
 │   │   ├── CorpusFilter.tsx    # Chips de filtre par techno
-│   │   ├── Sidebar.tsx         # Curriculum 55 niveaux × 540 concepts
+│   │   ├── Sidebar.tsx         # Curriculum 74 niveaux × 756 concepts
 │   │   └── TopBar.tsx          # Health, usage live, nouvelle conv
 │   └── lib/                    # api.ts, conversations.ts, curriculum.ts
 │

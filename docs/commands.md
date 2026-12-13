@@ -54,7 +54,7 @@ python -m backend.scripts.fetch_docs --list
 python -m backend.scripts.fetch_docs --corpus fastapi
 ```
 
-**Actualiser les 31 corpus documentaires**, y compris les fondamentaux du web :
+**Actualiser les 36 corpus documentaires**, y compris le web et le mobile :
 
 ```powershell
 python -m backend.scripts.fetch_docs
@@ -69,6 +69,17 @@ python -m backend.scripts.refresh_index
 Le bilan est enregistré dans `docs-sources/index-refresh.json`.
 `fetch_docs --list` affiche les dates et références des corpus téléchargés.
 Redémarrer le backend après publication.
+
+**Télécharger puis indexer uniquement les cinq corpus mobiles** :
+
+```powershell
+python -m backend.scripts.fetch_docs --corpus dart --corpus flutter --corpus react --corpus react_native --corpus expo
+python -m backend.scripts.build_index --corpus dart --corpus flutter --corpus react --corpus react_native --corpus expo
+```
+
+Cette indexation remplace les passages mobiles et conserve les autres corpus.
+Les versions documentaires ciblées sont définies dans `backend/corpora.py` ;
+leur provenance exacte est enregistrée dans chaque fichier `.source.json`.
 
 ---
 

@@ -9,17 +9,20 @@ import { CountUp } from "@/components/CountUp";
 import { ScrollToTop } from "@/components/ScrollToTop";
 import { LandingNav } from "@/components/LandingNav";
 import { InteractiveHero } from "@/components/InteractiveHero";
-import type { TechKey } from "@/components/TechIcon";
+import { TechIcon, TECH_LABELS, type TechKey } from "@/components/TechIcon";
 import { SnapScroll } from "@/components/SnapScroll";
+import { LearningPaths } from "@/components/LearningPaths";
+import { LearningIcon } from "@/components/LearningIcon";
+import { CURRICULUM_STATS, DOCUMENT_CORPORA_COUNT, WEB_STATS, SECURITY_STATS, MOBILE_STATS } from "@/lib/curriculum-stats";
 
 export const metadata = {
   title: "Polaris — Le tuteur dev qui ne ment pas",
   description:
-    "Chaque réponse est citée dans la doc officielle de 26 technologies — de Python à PyTorch, de Next.js aux Transformers. Le code généré peut être exécuté en direct.",
+    `Apprends le web, le mobile Android et iOS, la sécurité applicative et le développement avec ${CURRICULUM_STATS.concepts} concepts en ${CURRICULUM_STATS.levels} niveaux, fondés sur les documentations officielles.`,
 };
 
 /**
- * 8 piliers de l'expertise Polaris — du full-stack à l'IA.
+ * Domaines de l'expertise Polaris, des fondamentaux à la sécurité et à l'IA.
  * Chaque pilier groupe ses technos avec leurs icônes officielles.
  */
 const PILLARS: Array<{
@@ -30,11 +33,32 @@ const PILLARS: Array<{
   techs: TechKey[];
 }> = [
   {
+    title: "Mobile Flutter",
+    subtitle: "Dart, interfaces, architecture et publication Android / iOS",
+    icon: "smartphone",
+    accent: "#54C5F8",
+    techs: ["dart", "flutter"],
+  },
+  {
+    title: "Mobile React Native",
+    subtitle: "React, navigation, tests et distribution avec Expo",
+    icon: "phone_iphone",
+    accent: "#61DAFB",
+    techs: ["react", "react_native", "expo"],
+  },
+  {
     title: "Fondamentaux du web",
-    subtitle: "Comprendre les API, HTTP et la sécurité — MDN, Microsoft, OWASP",
+    subtitle: `${WEB_STATS.concepts} sujets : HTTP, accessibilité, outils et backend`,
     icon: "school",
     accent: "#38BDF8",
-    techs: ["web_fundamentals", "web_glossary", "http", "web_beginners", "web_security"],
+    techs: ["web_fundamentals", "web_glossary", "http", "web_beginners"],
+  },
+  {
+    title: "Sécurité applicative",
+    subtitle: `${SECURITY_STATS.concepts} sujets avancés : identité, API, protections et exploitation`,
+    icon: "shield",
+    accent: "#A78BFA",
+    techs: ["web_security"],
   },
   {
     title: "Backend Python",
@@ -90,44 +114,6 @@ const PILLARS: Array<{
 /** Liste plate des technos pour la belt finale (préserve l'ordre des piliers). */
 const ALL_TECHS: TechKey[] = PILLARS.flatMap((p) => p.techs);
 
-/**
- * Données exactes du mockup standalone pour les chips de la section Stack expert :
- * pastille colorée + initiale (glyph) + label. Reproduit fidèlement le HTML.
- */
-const TECH: Record<TechKey, { color: string; glyph: string; label: string }> = {
-  web_fundamentals: { color: "#38BDF8", glyph: "W", label: "Fondamentaux MDN" },
-  web_glossary: { color: "#38BDF8", glyph: "G", label: "Glossaire MDN" },
-  http: { color: "#38BDF8", glyph: "H", label: "HTTP" },
-  web_beginners: { color: "#38BDF8", glyph: "M", label: "Ateliers Microsoft" },
-  web_security: { color: "#38BDF8", glyph: "S", label: "OWASP" },
-  python:         { color: "#FFD43B", glyph: "Py", label: "Python" },
-  fastapi:        { color: "#009688", glyph: "F",  label: "FastAPI" },
-  pydantic:       { color: "#E92063", glyph: "Pd", label: "Pydantic" },
-  sqlalchemy:     { color: "#bb4b2c", glyph: "SQ", label: "SQLAlchemy" },
-  httpx:          { color: "#7a52c7", glyph: "Hx", label: "HTTPX" },
-  pytest:         { color: "#0a9edc", glyph: "Pt", label: "pytest" },
-  nextjs:         { color: "#e8e9ee", glyph: "N",  label: "Next.js" },
-  typescript:     { color: "#3178C6", glyph: "TS", label: "TypeScript" },
-  tailwind:       { color: "#06B6D4", glyph: "TW", label: "Tailwind" },
-  zod:            { color: "#3068B7", glyph: "Z",  label: "Zod" },
-  tanstack_query: { color: "#FF4154", glyph: "TQ", label: "TanStack Query" },
-  vitest:         { color: "#FCC72B", glyph: "Vi", label: "Vitest" },
-  html:           { color: "#E34F26", glyph: "H5", label: "HTML" },
-  css:            { color: "#1572B6", glyph: "C3", label: "CSS" },
-  javascript:     { color: "#F7DF1E", glyph: "JS", label: "JavaScript" },
-  csharp:         { color: "#9B82E6", glyph: "C#", label: "C#" },
-  aspnet:         { color: "#7c4ddb", glyph: "A",  label: "ASP.NET Core" },
-  efcore:         { color: "#7c4ddb", glyph: "EF", label: "EF Core" },
-  twelve_factor:  { color: "#79589F", glyph: "12", label: "12-Factor" },
-  docker:         { color: "#2496ED", glyph: "D",  label: "Docker" },
-  github_actions: { color: "#3a8eff", glyph: "GH", label: "GitHub Actions" },
-  numpy:          { color: "#4DABCF", glyph: "Np", label: "NumPy" },
-  pandas:         { color: "#E70488", glyph: "Pa", label: "Pandas" },
-  sklearn:        { color: "#F7931E", glyph: "Sk", label: "scikit-learn" },
-  pytorch:        { color: "#EE4C2C", glyph: "Pt", label: "PyTorch" },
-  transformers:   { color: "#FFD21E", glyph: "HF", label: "Transformers" },
-};
-
 export default function Landing() {
   return (
     <main className="relative min-h-screen flex flex-col tech-grid overflow-x-clip">
@@ -154,15 +140,15 @@ export default function Landing() {
           </h1>
 
           <p className="text-[17px] sm:text-[19px] text-on-surface-variant leading-[1.55] mb-8 max-w-2xl mx-auto">
-            Python, .NET, Next.js, Docker, CI/CD, PyTorch —{" "}
+            Du web au mobile Android et iOS, de la sécurité applicative à l’IA —{" "}
             <span className="text-on-surface font-medium">
-              chaque réponse est citée dans la doc officielle
+              apprends à partir des documentations officielles
             </span>
-            , chaque ligne de code est{" "}
+            , puis progresse avec des{" "}
             <span className="text-on-surface font-medium">
-              exécutée en sandbox
+              ateliers guidés et des quiz
             </span>
-            . Zéro hallucination, zéro version périmée.
+            . Explore les sources et teste ton code Python dans le chat.
           </p>
 
           <div className="flex flex-wrap items-center justify-center gap-3">
@@ -173,26 +159,26 @@ export default function Landing() {
               Commencer
             </Link>
             <a
-              href="#demo"
+              href="#parcours"
               className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-surface-container-low border border-outline-variant/60 text-[15px] text-on-surface hover:border-action/40 hover:bg-surface-container transition-colors"
             >
-              Voir la démo
+              <LearningIcon name="book" size={18} /> Découvrir les parcours
             </a>
           </div>
 
           {/* Mini bandeau stats — absorbé dans le hero pour libérer un viewport */}
           <div className="mt-12 grid grid-cols-2 md:grid-cols-4 gap-3 max-w-3xl mx-auto">
-            <Stat label="Truth accuracy" color="var(--color-accent)">
-              <CountUp to={99.8} decimals={1} suffix="%" />
+            <Stat label="Concepts guidés" color="var(--color-accent)">
+              <CountUp to={CURRICULUM_STATS.concepts} />
             </Stat>
-            <Stat label="Inference delay" color="var(--color-on-surface)">
-              <CountUp to={0} suffix="ms" />
+            <Stat label="Niveaux pédagogiques" color="var(--color-on-surface)">
+              <CountUp to={CURRICULUM_STATS.levels} />
             </Stat>
-            <Stat label="Corpus indexés" color="var(--color-action)">
-              <CountUp to={27} />
+            <Stat label="Corpus documentaires" color="#38BDF8">
+              <CountUp to={DOCUMENT_CORPORA_COUNT} />
             </Stat>
-            <Stat label="Chunks indexés" color="var(--color-on-surface)">
-              <CountUp to={99650} duration={1800} />
+            <Stat label="Quiz web et sécurité" color="var(--color-on-surface)">
+              <CountUp to={WEB_STATS.quizzes + SECURITY_STATS.quizzes + MOBILE_STATS.quizzes} />
             </Stat>
           </div>
 
@@ -209,6 +195,8 @@ export default function Landing() {
           </a>
         </div>
       </section>
+
+      <LearningPaths />
 
       {/* Démo interactive — section dédiée sous le pli */}
       <section id="demo" className="snap-section relative px-gutter py-10 max-w-6xl mx-auto w-full flex flex-col justify-center">
@@ -237,17 +225,16 @@ export default function Landing() {
             <Tilt3D className="h-full" maxTilt={6}>
               <article className="glass-card-strong h-full p-7 rounded-3xl space-y-4 hover:border-accent/30 transition-colors">
                 <h2 className="text-[22px] font-semibold text-on-surface">
-                  Sourcé, jamais inventé
+                  Des sources pour comprendre
                 </h2>
                 <p className="text-[14px] text-on-surface-variant leading-[1.6]">
-                  Chaque affirmation pointe vers un extrait de la doc officielle,
-                  citable d'un clic. Pas d'hallucination, pas de version périmée.
+                  Consulte les extraits utilisés dans les réponses et retrouve
+                  les documentations officielles depuis les parcours guidés.
                 </p>
-                {/* Mini widget : barres de couverture des 3 plus gros corpus */}
-                <div className="space-y-2 pt-2">
-                  <CoverageBar label="Python 3.15" pct={92} color="#FFD43B" />
-                  <CoverageBar label="FastAPI" pct={88} color="#009688" />
-                  <CoverageBar label="Next.js 16" pct={84} color="#FFFFFF" />
+                <div className="flex flex-wrap gap-3 pt-2">
+                  <span className="inline-flex gap-2 items-center text-sm"><TechIcon tech="web_fundamentals" size={20} />MDN</span>
+                  <span className="inline-flex gap-2 items-center text-sm"><TechIcon tech="web_beginners" size={20} />Microsoft</span>
+                  <span className="inline-flex gap-2 items-center text-sm"><TechIcon tech="web_security" size={20} />OWASP</span>
                 </div>
               </article>
             </Tilt3D>
@@ -279,14 +266,14 @@ export default function Landing() {
                 <div className="flex items-start gap-4">
                   <div className="flex-1 min-w-0">
                     <h2 className="text-[22px] font-semibold text-on-surface">
-                      L'expertise dev en 31 corpus
+                      L'expertise dev en {DOCUMENT_CORPORA_COUNT} corpus
                     </h2>
                     <p className="text-[14px] text-on-surface-variant leading-[1.6] mt-1">
                       Du langage au framework, du frontend au .NET, de l'ORM
                       aux tests, de l'archi au DevOps, du calcul numérique à
                       l'IA. Toutes les docs sont{" "}
                       <span className="text-on-surface font-medium">
-                        officielles, à jour, et indexées localement
+                        officielles et indexées localement
                       </span>
                       .
                     </p>
@@ -295,17 +282,12 @@ export default function Landing() {
                 {/* Belt — pastille colorée + initiale + label (style cohérent avec Stack expert) */}
                 <div className="flex flex-wrap gap-2 pt-2">
                   {ALL_TECHS.map((tech, i) => {
-                    const t = TECH[tech];
+                    const label = TECH_LABELS[tech];
                     return (
                       <Reveal key={tech} delay={i * 30} translateY={8}>
                         <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full glass-card text-[12px] font-mono">
-                          <span
-                            className="w-3 h-3 rounded-[3px] inline-flex items-center justify-center text-[7px] font-bold shrink-0"
-                            style={{ background: t.color, color: "#0a0a14" }}
-                          >
-                            {t.glyph}
-                          </span>
-                          {t.label}
+                          <TechIcon tech={tech} size={16} />
+                          {label}
                         </span>
                       </Reveal>
                     );
@@ -322,7 +304,7 @@ export default function Landing() {
         <Reveal>
           <SectionHeader
             kicker="Stack expert"
-            title="8 piliers, 31 corpus, une seule étoile"
+            title={`${PILLARS.length} domaines, ${DOCUMENT_CORPORA_COUNT} corpus, un parcours pour progresser`}
             subtitle="Polaris couvre tout ce dont un dev a besoin pour livrer en production : du code au déploiement, des tests à l'architecture, jusqu'au machine learning."
           />
         </Reveal>
@@ -354,19 +336,14 @@ export default function Landing() {
                   </div>
                   <div className="flex flex-wrap gap-1.5 pt-1">
                     {pillar.techs.map((tech) => {
-                      const t = TECH[tech];
+                      const label = TECH_LABELS[tech];
                       return (
                         <span
                           key={tech}
                           className="inline-flex items-center gap-1.5 px-[9px] py-[5px] rounded-[7px] bg-on-surface/[0.03] border border-on-surface/[0.08] text-[11px] font-mono text-on-surface-variant"
                         >
-                          <span
-                            className="w-3 h-3 rounded-[3px] inline-flex items-center justify-center text-[7px] font-bold shrink-0"
-                            style={{ background: t.color, color: "#0a0a14" }}
-                          >
-                            {t.glyph}
-                          </span>
-                          {t.label}
+                          <TechIcon tech={tech} size={16} />
+                          {label}
                         </span>
                       );
                     })}
@@ -513,7 +490,7 @@ function ComparisonTable() {
     },
     {
       feature: "Couverture stack",
-      polaris: "Backend, frontend, .NET, archi, DevOps, IA (26 technos)",
+      polaris: "Fondamentaux web, sécurité, backend, frontend, .NET, DevOps et IA",
       generic: "Réponses génériques, profondeur inégale",
     },
     {
@@ -523,12 +500,12 @@ function ComparisonTable() {
     },
     {
       feature: "Corpus",
-      polaris: "31 sources documentaires (MDN, Microsoft, OWASP inclus)",
+      polaris: `${DOCUMENT_CORPORA_COUNT} corpus documentaires (MDN, Microsoft, OWASP inclus)`,
       generic: "Données génériques mélangées",
     },
     {
       feature: "Curriculum guidé",
-      polaris: "540 concepts structurés en 55 niveaux pédagogiques",
+      polaris: `${CURRICULUM_STATS.concepts} concepts structurés en ${CURRICULUM_STATS.levels} niveaux pédagogiques`,
       generic: "Aucun parcours, l'utilisateur se débrouille",
     },
     {
@@ -670,34 +647,6 @@ function Stat({
       <div className="mt-2 text-[10px] font-mono uppercase tracking-widest text-on-surface-variant/70">
         {label}
       </div>
-    </div>
-  );
-}
-
-/** Barre de couverture pour mini-widget — label + barre proportionnelle. */
-function CoverageBar({
-  label,
-  pct,
-  color,
-}: {
-  label: string;
-  pct: number;
-  color: string;
-}) {
-  return (
-    <div className="flex items-center gap-3 bg-surface-container-low/50 p-2.5 rounded-lg border border-outline-variant/20">
-      <span className="font-mono text-[11px] text-on-surface w-24 shrink-0">
-        {label}
-      </span>
-      <div className="flex-1 h-1 bg-on-surface/10 rounded-full overflow-hidden">
-        <div
-          className="h-full rounded-full"
-          style={{ width: `${pct}%`, background: color }}
-        />
-      </div>
-      <span className="font-mono text-[10px] text-on-surface-variant/70 shrink-0">
-        {pct}%
-      </span>
     </div>
   );
 }
