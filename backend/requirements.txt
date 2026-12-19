@@ -3,6 +3,12 @@ fastapi>=0.115.0
 uvicorn[standard]>=0.30.0
 pydantic-settings>=2.0.0
 
+# Exemples d'authentification FastAPI exécutés dans Polaris
+httpx>=0.27
+pwdlib[argon2]>=0.2
+python-multipart>=0.0.20
+PyJWT>=2.10
+
 # RAG (mêmes que l'ancien stack)
 chromadb>=0.5.0
 sentence-transformers>=3.0.0

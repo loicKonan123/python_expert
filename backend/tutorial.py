@@ -40,3 +40,19 @@ def python_tutorial(question: str, corpora: list[str] | None) -> tuple[str, str]
     else:
         query = "for statement iterating over a sequence for i in range(5) print(i)"
     return f"Python tutorial {query}", f"tutorial/{page}.txt"
+
+
+def basic_fastapi_login(question: str, corpora: list[str] | None) -> bool:
+    """Réserve la démo aux demandes génériques, sans contrainte supplémentaire."""
+    text = " ".join(question.lower().replace("-", " ").split()).rstrip(" ?!.")
+    if corpora and "fastapi" not in corpora:
+        return False
+    if corpora != ["fastapi"] and "fastapi" not in text:
+        return False
+    return bool(re.fullmatch(
+        r"(?:fastapi )?(?:(?:comment |how to |how do i )?"
+        r"(?:faire|créer|creer|implémenter|fais|donne|montre|create|implement|make)(?: moi)? )?"
+        r"(?:(?:un|une|a) )?(?:(?:système|systeme) de )?"
+        r"(?:login|connexion|authentification|sign in)(?: system)?"
+        r"(?: (?:avec |en |in |using |with )?(?:fastapi|python))?", text
+    ))

@@ -20,6 +20,7 @@ from __future__ import annotations
 import json
 import logging
 import time
+from pathlib import Path
 from typing import Iterator
 
 from fastapi import APIRouter, Request
@@ -34,7 +35,7 @@ from ..prompts import (
     build_rewrite_messages,
 )
 from ..routing import choose_model
-from ..tutorial import python_tutorial
+from ..tutorial import basic_fastapi_login, python_tutorial
 
 
 logger = logging.getLogger(__name__)
@@ -167,7 +168,8 @@ async def ask(req: AskRequest, request: Request) -> StreamingResponse:
     ]
 
     tutorial = python_tutorial(req.question, req.corpora) if req.rewrite_query else None
-    if tutorial:
+    login_demo = req.intent == "code" and basic_fastapi_login(req.question, req.corpora)
+    if tutorial or login_demo:
         history = []
 
     logger.info(
@@ -180,13 +182,16 @@ async def ask(req: AskRequest, request: Request) -> StreamingResponse:
         # ===== Phase 0a : ROUTING =====
         # On choisit le modèle avant tout (utilisé pour le rewriting + generation).
         decision = choose_model(req.question, history_length=len(history))
-        if decision.use_reasoner:
+        if decision.use_reasoner and not login_demo:
             yield _sse("model", decision.chosen_model)
 
         # ===== Phase 0b : QUERY REWRITING =====
         # On utilise Flash pour le rewriting même quand reasoner est choisi
         # (le rewriting est une tâche simple, pas la peine de payer le reasoner).
-        if tutorial:
+        if login_demo:
+            retrieval_query = "FastAPI password hashing Argon2 JWT expiration verify current user"
+            rewritten = retrieval_query if req.rewrite_query else None
+        elif tutorial:
             retrieval_query = rewritten = tutorial[0]
         else:
             retrieval_query, rewritten = _maybe_rewrite_query(
@@ -199,7 +204,12 @@ async def ask(req: AskRequest, request: Request) -> StreamingResponse:
         logger.info("[RETRIEVAL] début (k=%d, intent=%s)", k, req.intent)
         try:
             t_retrieve = time.perf_counter()
-            if tutorial:
+            if login_demo:
+                chunks = rag.retrieve(
+                    retrieval_query, k=min(k, 4), corpora=["fastapi"],
+                    source="tutorial/security/oauth2-jwt.md", expand_files=0,
+                )
+            elif tutorial:
                 chunks = rag.retrieve(
                     retrieval_query, k=min(k, 3), corpora=["python"],
                     source=tutorial[1], expand_files=0,
@@ -212,6 +222,14 @@ async def ask(req: AskRequest, request: Request) -> StreamingResponse:
         except Exception as exc:
             logger.exception("[RETRIEVAL] erreur : %s", exc)
             yield _sse("token", f"\n\n[Erreur retrieval : {exc}]")
+            yield _sse("done", "")
+            return
+
+        if login_demo:
+            if chunks:
+                yield _sse("sources", [c.to_dict() for c in chunks])
+            example = Path(__file__).parents[1] / "examples" / "fastapi_login.py"
+            yield _sse("token", "```python\n" + example.read_text(encoding="utf-8") + "```")
             yield _sse("done", "")
             return
 

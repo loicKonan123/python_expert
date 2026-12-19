@@ -129,6 +129,19 @@ du code, **Explain** pour une explication progressive avec exemple ou **Short**
 pour une réponse en une ou deux phrases. **Auto** rétablit le style par défaut.
 Le navigateur conserve le choix pour les questions suivantes.
 
+### Exemple de connexion FastAPI
+
+Dans le mode Code, sélectionner FastAPI et demander « comment faire un login ».
+Polaris affiche un [exemple local testé](backend/examples/fastapi_login.py).
+Le bouton Run vérifie la connexion et les refus avec TestClient. Pour les
+demandes personnalisées, le modèle adapte sa réponse aux contraintes indiquées.
+
+La démo utilise Argon2 et un JWT signé valable 15 minutes. Les comptes sont
+en mémoire et la clé est recréée à chaque exécution. Avant un déploiement,
+prévoir un stockage persistant des empreintes, une gestion des clés, HTTPS
+et une protection contre les tentatives répétées. Cette démo concerne le
+code enseigné dans le tuteur, sans créer de comptes pour accéder à Polaris.
+
 ## Démarrage rapide
 
 ### Prérequis
