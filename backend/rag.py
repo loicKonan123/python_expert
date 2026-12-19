@@ -82,6 +82,7 @@ class RAGEngine:
         corpora: list[str] | None = None,
         expand_files: int | None = None,
         prefer_code: bool | None = None,
+        source: str | None = None,
     ) -> list[RetrievedChunk]:
         """Récupère les k chunks les plus pertinents pour la question.
 
@@ -119,6 +120,9 @@ class RAGEngine:
                 where = {"corpus": corpora[0]}
             else:
                 where = {"corpus": {"$in": list(corpora)}}
+
+        if source:
+            where = {"$and": [where, {"source": source}]} if where else {"source": source}
 
         t1 = time.perf_counter()
         results = self.collection.query(

@@ -1,3 +1,5 @@
+import type { Intent } from "./intents";
+
 /**
  * Client HTTP pour le backend Python RAG.
  * Streame la réponse via Server-Sent Events.
@@ -26,8 +28,7 @@ export type AskOptions = {
   corpora?: string[];
   /** Demander au LLM de réécrire la question (utile FR / follow-ups). */
   rewriteQuery?: boolean;
-  /** Phase 9 — intent cliqué par l'utilisateur (oriente system prompt + boost retrieval). */
-  intent?: "generate" | "explain" | "refactor" | "debug" | "test" | "optimize" | null;
+  intent?: Intent | null;
 };
 
 export type AskEvents = {

@@ -1,10 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { restoreIntent, type Intent } from "@/lib/intents";
 import { Sidebar } from "@/components/Sidebar";
 import { TopBar } from "@/components/TopBar";
 import { ChatMessage, type Message } from "@/components/ChatMessage";
-import { ChatInput, type ChatInputHandle, type Intent } from "@/components/ChatInput";
+import { ChatInput, type ChatInputHandle } from "@/components/ChatInput";
 import { WelcomeHero } from "@/components/WelcomeHero";
 import { askStream, type HistoryMessage, type Source } from "@/lib/api";
 import {
@@ -21,11 +22,6 @@ import type { Concept, Corpus, Level } from "@/lib/curriculum";
 const SIDEBAR_STORAGE_KEY = "pyexpert.sidebarOpen";
 const INTENT_STORAGE_KEY = "polaris-intent";
 const HISTORY_TURNS = 4;
-
-const VALID_INTENTS: Intent[] = [
-  "generate", "explain", "refactor", "debug", "test", "optimize",
-];
-
 
 export default function Home() {
   const [input, setInput] = useState("");
@@ -49,11 +45,7 @@ export default function Home() {
     );
     syncSidebar();
 
-    // Phase 9 — restaure l'intent sauvegardé (validé contre la liste)
-    const savedIntent = localStorage.getItem(INTENT_STORAGE_KEY);
-    if (savedIntent && (VALID_INTENTS as string[]).includes(savedIntent)) {
-      setIntent(savedIntent as Intent);
-    }
+    setIntent(restoreIntent(localStorage.getItem(INTENT_STORAGE_KEY)));
 
     const loaded = loadAllConversations();
     const savedId = loadCurrentId();
@@ -289,12 +281,12 @@ export default function Home() {
           history: historyOverride ?? history,
           corpora: corporaForCall,
           rewriteQuery: true,
-          intent,  // Phase 9 — passé au backend si non-null
+          intent,
         },
       );
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [busy, currentId, history, currentConv?.corpora],
+    [busy, currentId, history, currentConv?.corpora, intent],
   );
 
   function cancel() {

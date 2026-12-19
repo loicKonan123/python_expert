@@ -122,6 +122,13 @@ du code de Polaris ni d’une certification OWASP.
 Le parcours est défini dans `frontend/lib/security-curriculum.ts`.
 Aucune réindexation n’est nécessaire si le corpus OWASP a déjà été installé.
 
+## Formats de réponse
+
+Dans la discussion, ouvrir **Intent** et choisir **Code** pour obtenir directement
+du code, **Explain** pour une explication progressive avec exemple ou **Short**
+pour une réponse en une ou deux phrases. **Auto** rétablit le style par défaut.
+Le navigateur conserve le choix pour les questions suivantes.
+
 ## Démarrage rapide
 
 ### Prérequis

@@ -338,81 +338,22 @@ suivi pour resserrer le design. Commit de référence : `bcdd857`.
 - [x] Pulse, drift, twinkle sur tout (mesh orbs, particules, satellites, étoiles)
 - [x] Tous les `<animate>` SVG + keyframes CSS respectent `prefers-reduced-motion`
 
-### Phase 9 — Intents câblés ✅
+### Phases 9 et 10 — Formats de réponse
 
-**Constat actuel** : la barre d'intents dans le `ChatInput` (Refactor, Debug,
-Generate, Explain) **ne change rien côté backend**. Cliquer un intent injecte
-juste un préfixe texte (`"Refactor: "`) dans l'input. Le LLM se débrouille.
-Pour que ces boutons aient une valeur produit, il faut les câbler vraiment.
+Le menu Intent propose trois formats. Auto rétablit le comportement par défaut.
 
-**Décision** : on passe à **6 intents** (sweet spot UX : couvre tout le
-workflow dev sans devenir un menu) et on les câble réellement.
+| Menu | Valeur de `intent` dans `POST /api/ask` | Consigne |
+|---|---|---|
+| Auto | `null` ou champ absent | Adapter la réponse à la question |
+| Code | `code` | Donner le code complet puis les indications indispensables |
+| Explain | `explain` | Expliquer progressivement avec un exemple et son résultat |
+| Short | `short` | Viser une ou deux phrases de 40 mots au total maximum, ou un extrait minimal |
 
-#### 9.1 Les 6 intents officiels
-
-| # | Intent | Cas d'usage | Système prompt (essence) | Boost retrieval |
-|---|---|---|---|---|
-| 1 | **Generate** | Partir de zéro | "Code runnable + docstring + un exemple d'usage" | stdlib + libs nommées dans la question |
-| 2 | **Explain** | Comprendre un code/concept | "Junior dev, analogies, pas de jargon non défini" | 1 seul corpus, plus de contexte par chunk |
-| 3 | **Refactor** | Améliorer la **structure** | "Avant/après + pourquoi de chaque changement" | `self` (le code de l'utilisateur) |
-| 4 | **Debug** | Trouver et fixer un bug | "Cause racine + fix minimal + test de non-régression" | corpus détectés dans le stack-trace |
-| 5 | **Test** *(nouveau)* | Écrire des tests | "Golden path + edge cases + erreurs, suit la convention du projet" | pytest, httpx, vitest |
-| 6 | **Optimize** *(nouveau)* | Améliorer la **performance** | "Mesure avant/après, identifie le bottleneck, justifie le gain" | stdlib (functools, asyncio), `self` |
-
-Pourquoi pas d'autres ?
-- "Review" se confond trop avec Refactor
-- "Document" est un sous-cas d'Explain (sortie = docstring vs prose)
-- "Migrate" est trop niche pour mériter une pill permanente
-
-#### 9.2 Travail backend
-
-- [x] Endpoint `/api/ask` accepte un champ `intent: Literal["generate", "explain", "refactor", "debug", "test", "optimize"] | None`
-- [x] Dictionnaire `INTENT_PROMPTS` dans `backend/prompts.py` qui mappe chaque intent vers son system prompt (6 entrées détaillées)
-- [x] Si `intent` est fourni → injection d'un paragraphe `## Intention de cette requête (Phase 9)` qui s'ajoute au SYSTEM_PROMPT existant (le SYSTEM_PROMPT n'est jamais modifié — 100% additif)
-- [x] Dictionnaire `INTENT_CORPUS_BOOST` qui boost +15% le score des chunks d'un corpus listé pour l'intent (retrieve k*2, applique boost, re-trie, coupe au top-k)
-- [x] Logger l'intent dans les logs RETRIEVAL avec corpus boostés effectifs
-
-#### 9.3 Travail frontend
-
-- [x] `ChatInput` passe à 6 pills (ajout Test + Optimize) avec hints courts pour chacun
-- [x] Cliquer une pill ne fait plus de prefix texte — change le state global `intent` au parent (`app/app/page.tsx`)
-- [x] Visuel : la pill active a un glow ambre + le label du pill `Intent` montre l'intent choisi
-- [x] Type `AskOptions.intent` ajouté à `lib/api.ts`, forwardé dans le body POST de `/api/ask`
-- [x] Persistance `localStorage["polaris-intent"]` avec restore au boot
-- [x] Option "Aucun intent" dans le popover pour revenir au comportement défaut
-- [ ] ~~Bot message badge~~ : volontairement non fait — l'intent est déjà visible dans le pill, pas la peine de dupliquer (décision UX)
-
-#### 9.4 Auto-routing modèle (optionnel, phase 9 bis)
-
-- [ ] `Debug` → reasoning model (deepseek-r1 quand dispo, fallback deepseek-chat)
-- [ ] `Generate` + `Refactor` → coder model (deepseek-coder ou qwen2.5-coder)
-- [ ] `Explain` + `Test` + `Optimize` → modèle généraliste rapide
-- [ ] Garder l'auto-routing existant pour les questions sans intent explicite
-
-### Phase 10 — Mode de réponse (concis / détaillé)
-
-**Constat** : le system prompt actuel pousse Polaris à tout expliquer comme à
-un junior. Idéal pour apprendre mais lourd quand un dev senior veut juste
-*"comment je fais X en FastAPI"* et avoir 3 lignes de réponse + un snippet.
-
-**Mécanisme** : un toggle 2 états dans la TopBar (à côté du ThemeToggle) qui
-passe un paramètre `verbosity: "concise" | "detailed"` au backend, lequel
-charge un system prompt différent. Pas de retrieval changé, pas de routing
-modèle. Le toggle est persisté dans `localStorage["polaris-verbosity"]` au
-niveau global (pas par conversation).
-
-#### 10.1 Backend
-- [ ] `/api/ask` accepte `verbosity: Literal["concise", "detailed"] = "detailed"`
-- [ ] `backend/llm/prompts.py` : 2 system prompts distincts
-  - **Concise** : "Tu réponds à un dev expérimenté. Code d'abord. Une phrase de contexte max. Citations obligatoires. Pas de blabla pédagogique."
-  - **Detailed** (actuel) : "Tu enseignes à un dev en apprentissage. Analogies, exemples, contexte. Citations obligatoires."
-- [ ] Composition : intent (Phase 9) > verbosity > base prompt
-
-#### 10.2 Frontend
-- [ ] Composant `VerbosityToggle` dans la TopBar (icône `notes` vs `subject`)
-- [ ] State global → `lib/verbosity.ts` (pattern identique à `theme.ts`)
-- [ ] Le mode est passé à `askStream()` comme l'intent
-- [ ] Bot message badge : mini pill `concise`/`detailed` si non-défaut
+Le style change les consignes de génération sans modifier la sélection des sources.
+La limite de Short est une consigne au modèle. Le client ne tronque pas les réponses.
+Le navigateur conserve le choix sous `polaris-intent`. Generate devient Code,
+Explain reste sélectionné et les autres anciennes préférences reviennent à Auto.
+Le débogage, les tests et la refactorisation restent accessibles en langage naturel.
 
 ### Phase 11 — Environnement Python complet (Docker) ❌ ABANDONNÉE
 

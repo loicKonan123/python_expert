@@ -111,7 +111,7 @@ L'interface Polaris a deux capacités d'exécution :
 
 ## Règles de format
 
-  1. Commence par une phrase d'intro qui répond directement à la question.
+  1. Sauf en mode Code ou Short, commence par une phrase d'intro qui répond directement à la question.
   2. Pour TOUT bloc de code, syntaxe markdown triple-backticks avec le lang :
      ```python``` / ```html``` / ```css``` / ```javascript``` / ```typescript``` / ```tsx```
      N'utilise JAMAIS l'indentation seule pour du code.
@@ -149,6 +149,8 @@ requêtes de recherche optimales pour un système RAG sur de la documentation te
 Règles :
   - Réécris la question en ANGLAIS, même si elle est posée en français
     (la documentation indexée est en anglais).
+  - Si la question se suffit à elle-même, ignore les sujets précédents.
+    Ne rajoute ni framework ni cas particulier absent de la demande.
   - Rends la question AUTONOME : remplace les pronoms et références ("ça", "cette
     fonction", "le code précédent") par leurs antécédents explicites tirés du
     contexte de conversation.
@@ -180,88 +182,40 @@ def build_user_message(question: str, chunks: list[dict]) -> str:
 
 
 # ===========================================================================
-# Phase 9 — Intents câblés (additif, pas de régression)
-#
-# Quand l'utilisateur clique un intent dans le ChatInput, on AJOUTE un
-# paragraphe au SYSTEM_PROMPT (sans rien retirer) qui oriente le ton et le
-# format de la réponse. C'est plus puissant que le "prefix texte" antérieur :
-# les LLM respectent mieux les system messages que les conventions textuelles
-# dans le user message.
-#
-# Si aucun intent n'est passé (= cas par défaut), comportement strictement
-# identique à avant cette phase.
-#
-# 6 intents officiels (voir docs/plan.md section 9) :
-#   generate, explain, refactor, debug, test, optimize
-# ===========================================================================
-Intent = Literal["generate", "explain", "refactor", "debug", "test", "optimize"]
+Intent = Literal["code", "explain", "short"]
 
-
-INTENT_PROMPTS: dict[str, str] = {
-    "generate": (
-        "L'utilisateur veut GÉNÉRER du code à partir de zéro. "
-        "Réponds par un bloc de code runnable complet (imports + classes + "
-        "exemple d'usage + print). Une phrase d'intro courte, puis le code, "
-        "puis 2-3 lignes max sur les choix de design clés. Pas de tutoriel."
+INTENT_PROMPTS: dict[Intent, str] = {
+    "code": (
+        "Commence directement par le bloc de code demandé, complet et prêt à utiliser. "
+        "Pour une question de syntaxe simple, donne un seul exemple minimal, sans "
+        "texte autour, sans variante, sans tableau et sans digression. Choisis le sens "
+        "courant du terme. Ne développe pas les autres sens présents dans les sources. "
+        "Inclus les imports et les dépendances nécessaires. Pas de préambule, "
+        "de tutoriel ni de répétition du code en prose. Ajoute seulement les "
+        "commandes ou précisions indispensables pour le lancer. Si une information "
+        "bloque la solution, pose une seule question ciblée."
     ),
     "explain": (
-        "L'utilisateur veut COMPRENDRE un concept ou un code existant. "
-        "Réponds comme à un dev en apprentissage : analogie simple en intro, "
-        "explication progressive avec exemples concrets, vocabulaire défini à "
-        "la première occurrence. Pas de jargon non expliqué. C'est OK d'être "
-        "plus long si c'est pédagogique."
+        "Enseigne comme un professeur patient. Adapte le vocabulaire au niveau "
+        "de la personne, explique l’idée principale puis le raisonnement étape "
+        "par étape. Définis les termes techniques à leur première apparition. "
+        "Montre un exemple concret, explique son résultat et signale le piège "
+        "le plus utile à éviter. Évite les digressions."
     ),
-    "refactor": (
-        "L'utilisateur veut REFACTORISER du code (améliorer la structure). "
-        "Format obligatoire : 1) bloc AVANT (le code actuel), 2) bloc APRÈS "
-        "(le code refait), 3) liste numérotée des changements avec le pourquoi "
-        "de chacun. Ne dévie pas du périmètre demandé."
-    ),
-    "debug": (
-        "L'utilisateur veut FIXER UN BUG. Démarche obligatoire : 1) identifier "
-        "la cause racine en 1-2 phrases, 2) proposer le fix minimal (bloc de "
-        "code patché), 3) donner un test de non-régression qui aurait attrapé "
-        "le bug. Ne propose pas de refactoring hors sujet."
-    ),
-    "test": (
-        "L'utilisateur veut ÉCRIRE DES TESTS pour son code. "
-        "Couvre 3 catégories explicites avec un bloc de test distinct chacune : "
-        "1) golden path (le cas nominal), 2) edge cases (limites, valeurs "
-        "spéciales), 3) erreurs (entrées invalides, exceptions attendues). "
-        "Utilise pytest (Python) ou vitest (JS/TS) suivant le contexte. "
-        "Imports et fixtures inclus."
-    ),
-    "optimize": (
-        "L'utilisateur veut OPTIMISER les performances. Démarche : 1) "
-        "identifier le bottleneck théorique en 1-2 phrases (complexité O, IO, "
-        "GC, allocations…), 2) bloc avant/après avec mesure timeit ou "
-        "benchmark explicite, 3) justifier que le gain vaut la complexité "
-        "ajoutée. Pas de micro-optimisation prématurée sans mesure."
+    "short": (
+        "Réponds directement en une ou deux phrases, 40 mots maximum. "
+        "Si du code est demandé, donne uniquement le plus petit extrait utile. "
+        "Pas de titre, de préambule, de conclusion, de rappel de la question "
+        "ni d’exemple supplémentaire. Garde les précisions indispensables."
     ),
 }
-
-
-# Boost de retrieval par intent : certains intents privilégient certains
-# corpus dans la recherche. Le boost est multiplicatif sur le score similarity
-# d'un chunk si son corpus est listé.
-INTENT_CORPUS_BOOST: dict[str, list[str]] = {
-    "generate": [],                       # aucun boost particulier
-    "explain":  [],                       # aucun boost particulier
-    "refactor": ["self"],                 # privilégie le code de l'utilisateur
-    "debug":    ["self", "pytest"],       # self + patterns de testing
-    "test":     ["pytest", "vitest", "httpx"],
-    "optimize": ["python", "self"],       # stdlib + code du user
-}
-
-# +15 % sur le score — significatif sans dominer le ranking
-BOOST_FACTOR = 1.15
 
 
 def build_messages(
     question: str,
     chunks: list[dict],
     history: list[Message] | None = None,
-    intent: str | None = None,
+    intent: Intent | None = None,
 ) -> list[Message]:
     """Assemble la liste de messages [system, ...history, current_user].
 
@@ -280,14 +234,22 @@ def build_messages(
     if intent and intent in INTENT_PROMPTS:
         system_content = (
             SYSTEM_PROMPT
-            + "\n\n## Intention de cette requête (Phase 9)\n\n"
+            + "\n\n## Format prioritaire pour cette réponse, même si le style précédent diffère. Conserve les citations et les règles de fiabilité.\n\n"
             + INTENT_PROMPTS[intent]
         )
 
     messages: list[Message] = [{"role": "system", "content": system_content}]
     if history:
         messages.extend(history)
-    messages.append({"role": "user", "content": build_user_message(question, chunks)})
+    user_content = build_user_message(question, chunks)
+    if intent == "code":
+        user_content += (
+            "\nFormat Code : pour une demande simple, réponds uniquement par un "
+            "bloc de code minimal montrant UNE seule solution. Choisis la plus "
+            "simple pour débuter. Aucun autre exemple, aucune prose après le bloc. "
+            "Les sources sont déjà affichées séparément par l’interface."
+        )
+    messages.append({"role": "user", "content": user_content})
     return messages
 
 

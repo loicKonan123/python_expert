@@ -20,7 +20,7 @@ from __future__ import annotations
 import json
 import logging
 import time
-from typing import Iterator, Literal
+from typing import Iterator
 
 from fastapi import APIRouter, Request
 from fastapi.responses import StreamingResponse
@@ -29,12 +29,12 @@ from pydantic import BaseModel, Field
 from ..config import settings
 from ..llm_providers.base import LLMProviderError, Message
 from ..prompts import (
-    BOOST_FACTOR,
-    INTENT_CORPUS_BOOST,
+    Intent,
     build_messages,
     build_rewrite_messages,
 )
 from ..routing import choose_model
+from ..tutorial import python_tutorial
 
 
 logger = logging.getLogger(__name__)
@@ -57,11 +57,7 @@ class AskRequest(BaseModel):
     corpora: list[str] | None = None
     # Réécrire la question avant retrieval (recommandé pour follow-ups + FR).
     rewrite_query: bool = True
-    # Phase 9 — Intent cliqué par l'utilisateur dans le ChatInput.
-    # Si fourni : ajoute un paragraphe au system prompt + boost les corpus
-    # listés dans INTENT_CORPUS_BOOST pour cet intent. Si None : comportement
-    # identique à avant Phase 9.
-    intent: Literal["generate", "explain", "refactor", "debug", "test", "optimize"] | None = None
+    intent: Intent | None = None
 
 
 def _sse(event: str, data: str | list | dict) -> bytes:
@@ -170,6 +166,10 @@ async def ask(req: AskRequest, request: Request) -> StreamingResponse:
         for h in req.history
     ]
 
+    tutorial = python_tutorial(req.question, req.corpora) if req.rewrite_query else None
+    if tutorial:
+        history = []
+
     logger.info(
         "Question reçue (k=%d, provider=%s, history=%d, corpora=%s) : %s",
         k, llm.name, len(history), req.corpora or "ALL",
@@ -186,31 +186,28 @@ async def ask(req: AskRequest, request: Request) -> StreamingResponse:
         # ===== Phase 0b : QUERY REWRITING =====
         # On utilise Flash pour le rewriting même quand reasoner est choisi
         # (le rewriting est une tâche simple, pas la peine de payer le reasoner).
-        retrieval_query, rewritten = _maybe_rewrite_query(
-            llm, req.question, history,
-            should_rewrite=req.rewrite_query,
-        )
+        if tutorial:
+            retrieval_query = rewritten = tutorial[0]
+        else:
+            retrieval_query, rewritten = _maybe_rewrite_query(
+                llm, req.question, history, should_rewrite=req.rewrite_query,
+            )
         if rewritten:
             yield _sse("rewrite", rewritten)
 
         # ===== Phase 1 : RETRIEVAL =====
-        # Phase 9 : si un intent boost certains corpus, on retrieve 2x plus
-        # de chunks puis on réordonne pour donner sa chance à un corpus
-        # boosté qui serait juste sous le top-K.
-        boost_corpora = (
-            INTENT_CORPUS_BOOST.get(req.intent, []) if req.intent else []
-        )
-        retrieve_k = k * 2 if boost_corpora else k
-
-        logger.info(
-            "[RETRIEVAL] début (k=%d%s%s)",
-            k,
-            f", intent={req.intent}" if req.intent else "",
-            f", boost={boost_corpora}" if boost_corpora else "",
-        )
+        logger.info("[RETRIEVAL] début (k=%d, intent=%s)", k, req.intent)
         try:
             t_retrieve = time.perf_counter()
-            chunks = rag.retrieve(retrieval_query, k=retrieve_k, corpora=req.corpora)
+            if tutorial:
+                chunks = rag.retrieve(
+                    retrieval_query, k=min(k, 3), corpora=["python"],
+                    source=tutorial[1], expand_files=0,
+                )
+                if not chunks:  # Ancien index sans la page du tutoriel
+                    chunks = rag.retrieve(retrieval_query, k=k, corpora=["python"])
+            else:
+                chunks = rag.retrieve(retrieval_query, k=k, corpora=req.corpora)
             retrieve_ms = (time.perf_counter() - t_retrieve) * 1000
         except Exception as exc:
             logger.exception("[RETRIEVAL] erreur : %s", exc)
@@ -226,31 +223,6 @@ async def ask(req: AskRequest, request: Request) -> StreamingResponse:
             )
             yield _sse("done", "")
             return
-
-        # Phase 9 — Boost intent : multiplie le score des chunks dont le
-        # corpus est listé dans INTENT_CORPUS_BOOST, puis re-trie et coupe
-        # au top-k réel. Si pas de boost actif, rien ne se passe.
-        if boost_corpora:
-            for c in chunks:
-                if c.corpus in boost_corpora:
-                    c.score *= BOOST_FACTOR
-            # On re-trie et coupe uniquement les chunks PRIMAIRES (issus de la
-            # recherche). Les chunks d'expansion "small-to-big" sont conservés
-            # tant que le fichier de leur parent survit au top-k.
-            primaries = [c for c in chunks if not c.expanded]
-            primaries.sort(key=lambda c: c.score, reverse=True)
-            primaries = primaries[:k]
-            kept_files = {(c.corpus, c.source) for c in primaries}
-            expansions = [
-                c for c in chunks
-                if c.expanded and (c.corpus, c.source) in kept_files
-            ]
-            chunks = primaries + expansions
-            logger.info(
-                "[RETRIEVAL] boost %s appliqué → top_corpora=%s",
-                boost_corpora,
-                [c.corpus for c in primaries[:3]],
-            )
 
         logger.info(
             "[RETRIEVAL] %d chunks en %.0fms, top_score=%.3f, source=%s",

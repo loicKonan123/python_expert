@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { INTENTS, type Intent } from "@/lib/intents";
 import { MaterialIcon } from "./MaterialIcon";
 import { CorpusFilter } from "./CorpusFilter";
 import type { Corpus } from "@/lib/curriculum";
@@ -28,33 +29,6 @@ type Props = {
   intent: Intent | null;
   onIntentChange: (next: Intent | null) => void;
 };
-
-/**
- * Phase 9 — 6 intents câblés.
- *
- * L'intent est passé en paramètre à /api/ask qui injecte un complément au
- * system prompt (voir backend/prompts.py:INTENT_PROMPTS) ET boost certains
- * corpus dans le retrieval (INTENT_CORPUS_BOOST).
- *
- * On passe de l'ancien comportement "prefix texte dans l'input" à un vrai
- * state qui voyage avec la requête. Persistance dans localStorage.
- */
-export type Intent =
-  | "generate"
-  | "explain"
-  | "refactor"
-  | "debug"
-  | "test"
-  | "optimize";
-
-const INTENTS: Array<{ id: Intent; label: string; icon: string; hint: string }> = [
-  { id: "generate", label: "Generate", icon: "auto_awesome",   hint: "Partir de zéro — code runnable complet" },
-  { id: "explain",  label: "Explain",  icon: "school",          hint: "Comprendre un concept ou un code" },
-  { id: "refactor", label: "Refactor", icon: "auto_fix_high",   hint: "Améliorer la structure (avant / après)" },
-  { id: "debug",    label: "Debug",    icon: "bug_report",      hint: "Trouver et fixer un bug + test de non-régression" },
-  { id: "test",     label: "Test",     icon: "science",         hint: "Écrire des tests (golden + edges + erreurs)" },
-  { id: "optimize", label: "Optimize", icon: "speed",           hint: "Améliorer les performances (mesure avant/après)" },
-];
 
 /**
  * ChatInput — barre flottante compacte en bas de l'app.
@@ -141,8 +115,8 @@ export const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput(
   const sourcesLabel =
     selectedCorpora.length === 0 ? "Toutes" : `${selectedCorpora.length}`;
   const currentIntentLabel = intent
-    ? INTENTS.find((it) => it.id === intent)?.label ?? "—"
-    : "—";
+    ? INTENTS.find((it) => it.id === intent)?.label ?? "Auto"
+    : "Auto";
 
   return (
     <div
@@ -192,11 +166,12 @@ export const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput(
             {intentOpen && (
               <Popover>
                 <div className="text-[10px] font-mono uppercase tracking-widest text-on-surface-variant/70 mb-2">
-                  Oriente le format de la réponse (Phase 9)
+                  Format de la réponse
                 </div>
                 <div className="flex flex-col gap-1">
                   {/* Option "aucun" pour revenir au comportement par défaut */}
                   <button
+                    aria-pressed={intent === null}
                     onClick={() => pickIntent(null)}
                     className={`flex items-center gap-2 px-2.5 py-1.5 rounded-md text-[13px] text-left transition-colors ${
                       intent === null
@@ -204,9 +179,9 @@ export const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput(
                         : "text-on-surface-variant hover:bg-on-surface/5 hover:text-on-surface"
                     }`}
                   >
-                    <MaterialIcon name="block" className="text-[16px]" />
-                    <span>Aucun intent</span>
-                    <span className="text-[10px] text-on-surface-variant/60 ml-auto">défaut</span>
+                    <MaterialIcon name="auto_awesome" className="text-[16px]" />
+                    <span>Auto</span>
+                    <span className="text-[10px] text-on-surface-variant/60 ml-auto">Par défaut</span>
                   </button>
                   <div className="h-px bg-on-surface/10 my-1" />
                   {INTENTS.map((it) => {
@@ -214,6 +189,7 @@ export const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput(
                     return (
                       <button
                         key={it.id}
+                        aria-pressed={active}
                         onClick={() => pickIntent(it.id)}
                         className={`flex items-start gap-2 px-2.5 py-1.5 rounded-md text-[13px] text-left transition-colors ${
                           active
@@ -227,7 +203,7 @@ export const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput(
                         />
                         <span className="flex-1 min-w-0">
                           <span className="block font-medium">{it.label}</span>
-                          <span className="block text-[11px] text-on-surface-variant/70 leading-snug">
+                          <span className="block text-[11px] text-on-surface-variant leading-snug">
                             {it.hint}
                           </span>
                         </span>
@@ -321,7 +297,7 @@ function CompactPill({
 /** Wrapper popover qui s'ouvre au-dessus du pill. */
 function Popover({ children }: { children: React.ReactNode }) {
   return (
-    <div className="absolute bottom-full mb-2 left-0 z-30 w-full @2xl:w-[340px] max-h-[60vh] overflow-auto custom-scrollbar p-3 rounded-xl glass-card-strong">
+    <div className="absolute bottom-full mb-2 left-0 z-30 w-full @2xl:w-[340px] max-h-[60vh] overflow-auto custom-scrollbar p-3 rounded-xl chat-popover">
       {children}
     </div>
   );
