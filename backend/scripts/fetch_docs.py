@@ -118,7 +118,11 @@ def fetch_one(corpus: Corpus) -> None:
                             commit_date=_git("-C", str(repo), "show", "-s", "--format=%cI", "HEAD"))
         if not source.is_dir():
             raise FileNotFoundError(f"Missing documentation directory: {source}")
-        shutil.copytree(_long_path(source), _long_path(staged), ignore=shutil.ignore_patterns(".git"))
+        # Sparse checkouts can contain links to files outside the downloaded tree.
+        shutil.copytree(
+            _long_path(source), _long_path(staged),
+            ignore=shutil.ignore_patterns(".git"), ignore_dangling_symlinks=True,
+        )
         files = sorted(p for p in staged.rglob("*") if p.is_file() and p.suffix in corpus.file_extensions)
         if not files:
             raise ValueError(f"No indexable files: {corpus.name}")

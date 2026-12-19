@@ -1,25 +1,71 @@
-# Aide-mémoire — commandes utiles
+# Démarrer et maintenir Polaris
 
-Toutes les commandes sont en **PowerShell** depuis la racine du projet
-(`C:\Users\konan\Desktop\python_expert`).
+Exécuter les commandes depuis la racine du dépôt. Pour un premier démarrage,
+suivre [l’installation et la configuration](../README.md#démarrage-rapide).
 
----
+## macOS sur Apple Silicon
 
-## 🛑 Tout arrêter
+### Redémarrer une installation existante
 
-Tue n'importe quel processus qui écoute sur les ports backend (8000) et frontend (3000) :
+Dans un premier terminal, lancer le serveur Python. La configuration vient
+du fichier local `.env`. Le test DeepSeek au démarrage utilise l’API.
 
-```powershell
-foreach ($p in 3000,8000) { Get-NetTCPConnection -LocalPort $p -State Listen -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue } }
+```sh
+.venv/bin/python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
 
-Vérifier que c'est libre :
+Dans un deuxième terminal, lancer Next.js. Le préfixe ajouté au PATH permet
+d’utiliser Node 22 installé dans le projet. Si ce dossier est absent, le
+terminal cherchera Node dans les autres dossiers du PATH.
 
-```powershell
-foreach ($p in 3000,8000) { "Port $p : $(if (Get-NetTCPConnection -LocalPort $p -State Listen -ErrorAction SilentlyContinue) {'occupé'} else {'libre'})" }
+```sh
+export PATH="$PWD/.cache/node/bin:$PATH"
+npm --prefix frontend run dev -- --hostname 127.0.0.1
 ```
 
----
+Ouvrir [la discussion](http://localhost:3000/app). Pour arrêter les services,
+utiliser **Ctrl+C** dans chaque terminal. Sur Mac, **⌘+S** sauvegarde un fichier
+dans l’éditeur et **⌘+R** recharge le navigateur.
+
+### Recréer les dépendances sur un autre Mac
+
+Avec Python 3.12, Git et Node 22 disponibles dans le PATH, exécuter une fois
+dans un nouveau clone, puis configurer `.env` et construire l’index selon le README.
+
+```sh
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r backend/requirements.txt
+npm --prefix frontend ci
+```
+
+### Contrôler l’installation
+
+```sh
+curl -fsS http://localhost:8000/api/health
+curl -fsS http://localhost:8000/api/run/csharp/available
+.venv/bin/python -m backend.scripts.fetch_docs --list
+.venv/bin/python -m unittest discover -s backend/tests
+export PATH="$PWD/.cache/node/bin:$PATH"
+npm --prefix frontend run build
+```
+
+Vérifier que le serveur indique `ok` et que le nombre de passages est positif.
+Le contrôle de santé ne teste pas la qualité des réponses. Poser une question
+dans le tuteur, ouvrir ses sources puis recharger la page pour vérifier l’historique.
+Le C# est facultatif et requiert .NET et `dotnet-script`.
+
+### Actualiser les sources
+
+Arrêter le serveur avant de modifier ChromaDB. Activer l’environnement avec
+`source .venv/bin/activate` pour utiliser les commandes Python ci-dessous.
+Après un changement de code seul, `python -m backend.scripts.build_index --corpus self`
+suffit. Relancer ensuite le serveur.
+
+## Windows PowerShell
+
+Activer l’environnement avec `.\.venv\Scripts\Activate.ps1`.
+Arrêter chaque service avec **Ctrl+C** dans son terminal.
 
 ## 🚀 Démarrer
 
@@ -40,7 +86,9 @@ npm run dev
 
 ---
 
-## 🔄 Mettre à jour la doc (corpus)
+## Maintenance commune à macOS et Windows
+
+### Actualiser les corpus
 
 **Lister les corpus connus** et leur statut local :
 
@@ -138,7 +186,7 @@ PYEXPERT_OLLAMA_MODEL=qwen2.5-coder:7b
 
 # Pour utiliser DeepSeek (API, rapide, ~$0.0008/question)
 PYEXPERT_LLM_PROVIDER=deepseek
-PYEXPERT_DEEPSEEK_API_KEY=sk-xxxxxxxxxxxx
+PYEXPERT_DEEPSEEK_API_KEY=
 PYEXPERT_DEEPSEEK_MODEL=deepseek-chat
 ```
 
@@ -181,7 +229,8 @@ git check-ignore -v .env
 **Commiter et pousser** :
 
 ```powershell
-git add .
+git add -p
+git diff --cached --stat
 git commit -m "ton message"
 git push
 ```
@@ -202,23 +251,11 @@ git push
 
 ---
 
-## 🧹 Nettoyage occasionnel
+## Données locales à préserver
 
-**Supprimer le cache de clones git** (récupéré au prochain `fetch_docs`) :
-
-```powershell
-Remove-Item -Recurse -Force .cache
-```
-
-**Supprimer un corpus cloné** (sera re-téléchargé au prochain `fetch_docs`) :
-
-```powershell
-Remove-Item -Recurse -Force docs-sources\fastapi
-```
-
-**Reset complet de l'index vectoriel** (force une reconstruction propre) :
-
-```powershell
-Remove-Item -Recurse -Force chroma_db
-python -m backend.scripts.build_index
-```
+Git conserve le code, les tests, les guides et le relevé des sources.
+Le fichier `.env`, les conversations du navigateur, les caches, les corpus
+et la base ChromaDB restent locaux. Sauvegarder le profil du navigateur
+avant de changer de machine. Conserver les clés dans un gestionnaire de secrets.
+Ne pas supprimer tout `.cache` sur le Mac configuré avec Node et Python locaux.
+Les clones temporaires se trouvent dans `.cache/repos`.

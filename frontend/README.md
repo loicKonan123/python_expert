@@ -1,36 +1,39 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Interface de Polaris
 
-## Getting Started
+L’interface utilise Next.js, React et TypeScript. La page d’accueil est
+disponible sur `/` et le tuteur sur `/app`. Le serveur Python doit être
+lancé séparément. Voir les [commandes macOS et Windows](../docs/commands.md).
 
-First, run the development server:
+## Développement
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+Depuis le dossier `frontend`, avec Node 22 et npm disponibles dans le PATH,
+installer les dépendances lors du premier lancement puis démarrer le serveur.
+
+```sh
+npm ci
+npm run dev -- --hostname 127.0.0.1
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Ouvrir [la discussion](http://localhost:3000/app). Le client utilise
+`http://localhost:8000` par défaut. Pour changer cette adresse, définir
+`NEXT_PUBLIC_API_BASE` avant le démarrage ou la compilation. Les clés des
+fournisseurs restent dans le fichier `.env` à la racine du dépôt, côté serveur.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Vérifications
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- Exécuter `npm run build` pour compiler et vérifier les types. Le chargement des polices nécessite un accès réseau.
+- Tester la sélection de sources et le menu du parcours sur mobile et sur ordinateur.
+- Envoyer une question, vérifier la réponse et les citations, puis recharger la page.
+- Changer de conversation pendant une réponse et vérifier que la précédente ne reste pas en cours de génération.
 
-## Learn More
+Les conversations sont enregistrées dans le stockage local du navigateur.
+Utiliser la même adresse, le même port et le même profil pour les retrouver.
+Le raccourci Ctrl ou ⌘ avec K place le curseur dans le champ de discussion.
+Ctrl ou ⌘ avec B affiche ou masque le parcours.
 
-To learn more about Next.js, take a look at the following resources:
+## Organisation
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- `app/app/page.tsx` gère les conversations et la génération.
+- `components/` contient le menu, les messages, la saisie et les éditeurs.
+- `lib/api.ts` traite les événements envoyés par le serveur.
+- `lib/curriculum.ts` assemble les parcours. Les statistiques sont calculées dans `lib/curriculum-stats.ts`.

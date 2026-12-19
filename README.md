@@ -1,4 +1,6 @@
-# Python Expert — tuteur RAG multi-corpus
+# Polaris — tuteur de programmation multi-corpus
+
+[Commandes macOS et Windows](docs/commands.md) · [État du projet](docs/plan.md) · [Interface](frontend/README.md)
 
 Un tuteur de développement moderne qui répond à tes questions **en s'appuyant
 sur 36 corpus de documentation officielle**, avec citations à la source.
@@ -124,22 +126,31 @@ Aucune réindexation n’est nécessaire si le corpus OWASP a déjà été insta
 
 ### Prérequis
 
-- **Python 3.10+**
-- **Node.js 20+**
+- **Python 3.12** recommandé pour les dépendances du moteur de recherche
+- **Node.js 22** et npm, Git
 - **Ollama** ([ollama.com](https://ollama.com)) **OU** une clé API **DeepSeek**
   ([platform.deepseek.com](https://platform.deepseek.com/api_keys))
 
 ### 1. Cloner et installer
 
+Sur un Mac déjà configuré, suivre le [guide de redémarrage](docs/commands.md).
+Pour une nouvelle installation, utiliser un environnement virtuel dédié.
+Les exemples supposent que Python, Node et Git sont disponibles dans le terminal.
+
 ```powershell
 git clone https://github.com/loicKonan123/python_expert.git
 cd python_expert
 
-# Dépendances backend
-pip install -r backend/requirements.txt
+python -m venv .venv
+# Windows PowerShell
+.\.venv\Scripts\Activate.ps1
+# macOS ou Linux, utiliser à la place de la ligne précédente
+# source .venv/bin/activate
+
+python -m pip install -r backend/requirements.txt
 
 # Dépendances frontend
-cd frontend && npm install && cd ..
+npm --prefix frontend ci
 ```
 
 ### 2. Configurer
@@ -149,13 +160,15 @@ Crée un fichier `.env` à la racine (déjà gitignored) :
 ```env
 # Option A : DeepSeek (recommandé pour la qualité)
 PYEXPERT_LLM_PROVIDER=deepseek
-PYEXPERT_DEEPSEEK_API_KEY=sk-xxxxxxxxxxxx
+PYEXPERT_DEEPSEEK_API_KEY=
 PYEXPERT_DEEPSEEK_MODEL=deepseek-chat
 
 # Option B : Ollama (100% local, gratuit)
 # PYEXPERT_LLM_PROVIDER=ollama
 # PYEXPERT_OLLAMA_MODEL=qwen2.5-coder:7b
 ```
+
+Renseigner la clé uniquement dans le fichier local pour DeepSeek. Le démarrage du serveur déclenche un appel de vérification potentiellement facturé.
 
 ### 3. Récupérer les docs et construire l'index
 
@@ -203,14 +216,14 @@ ne met pas à jour les dépendances de l’application.
 
 ```powershell
 # Terminal 1 : backend
-python -m backend.main
+python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 
 # Terminal 2 : frontend
 cd frontend
-npm run dev
+npm run dev -- --hostname 127.0.0.1
 ```
 
-→ Ouvrir http://localhost:3000
+Ouvrir [Polaris](http://localhost:3000/app) et vérifier [le serveur](http://localhost:8000/api/health).
 
 ---
 
@@ -256,6 +269,10 @@ npm run dev
 |---|---|---|
 | `POST` | `/api/ask` | Pipeline RAG complet, streaming SSE |
 | `POST` | `/api/run` | Exécute du Python dans le sandbox |
+| `POST` | `/api/kernel/{session_id}/restart` | Redémarre le noyau Python de la session |
+| `GET` | `/api/kernel/stats` | État des noyaux Python |
+| `GET` | `/api/run/csharp/available` | Disponibilité de .NET et de dotnet-script |
+| `POST` | `/api/run/csharp` | Exécute un extrait C# si les outils sont installés |
 | `GET` | `/api/health` | Statut détaillé (modèles, chunks, uptime) |
 | `GET` | `/api/usage` | Cumul tokens + coût de la session backend |
 | `GET` | `/docs` | Swagger UI auto-généré |
@@ -318,7 +335,7 @@ python_expert/
 | `PYEXPERT_ENABLE_AUTO_ROUTING` | `false` | Active flash → reasoner pour questions complexes |
 | `PYEXPERT_COMPLEXITY_THRESHOLD` | `0.4` | Seuil d'activation du reasoner (0–1) |
 | `PYEXPERT_EMBEDDING_MODEL` | `sentence-transformers/all-MiniLM-L6-v2` | Modèle d'embedding |
-| `PYEXPERT_TOP_K` | `7` | Nombre de chunks injectés dans le prompt |
+| `PYEXPERT_TOP_K` | `10` | Nombre de passages recherchés avant expansion |
 | `PYEXPERT_SANDBOX_TIMEOUT_S` | `10.0` | Timeout d'exécution du sandbox |
 | `PYEXPERT_LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING`, `ERROR` |
 | `PYEXPERT_PORT` | `8000` | Port du backend |

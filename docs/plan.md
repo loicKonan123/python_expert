@@ -1,11 +1,28 @@
-# Plan & avancement — Python Expert
+# Polaris — état du projet au 18 décembre 2026
 
-Document vivant qui retrace **où on est**, **comment on y est arrivé**,
-et **ce qui reste**. À garder à jour à chaque session de travail.
+## Version locale vérifiée
 
-> 📌 Dernière mise à jour : 2026-06-21 (après Phase 7 + section "où vivent les corpus")
+- Migration de Windows vers macOS Apple Silicon avec Python 3.12 et Node 22.
+- Tuteur DeepSeek et recherche documentaire opérationnels. Le mode de programmation autonome a été retiré de l’interface et du serveur.
+- 36 corpus documentaires indexés, soit 124 033 passages, plus le code local `self`. Le total varie après chaque réindexation du projet.
+- 74 niveaux et 756 concepts, dont 23 ateliers et 24 quiz. Les identifiants des niveaux sont uniques et les questions sont renseignées.
+- Compilation de production et 11 tests Python réussis. Une question réelle dans Chrome a produit une réponse avec des sources.
+- Menu mobile replié par défaut, filtres accessibles et conservation de la conversation active après rechargement. Navigation vérifiée avec des largeurs simulées de 320 à 1 440 pixels.
 
----
+## Points ouverts
+
+- Installer .NET et dotnet-script pour réactiver l’exécution C# sur ce Mac.
+- Évaluer les réponses et citations sur chaque parcours. Le contrôle de structure ne valide pas le contenu pédagogique.
+- Revoir l’isolation de l’exécution de code avant toute exposition réseau.
+- Prévoir la récupération des anciennes conversations si le profil Windows redevient accessible.
+
+Voir le [guide de démarrage](commands.md), le [relevé des sources](corpus-refresh.json)
+et le [journal de qualité RAG](rag-quality-plan.md).
+
+## Historique de conception
+
+Les sections suivantes conservent les étapes antérieures et les pistes envisagées.
+Les chiffres, chemins Windows et listes de tâches ci-dessous décrivent leur époque.
 
 ## 1. Vision
 
@@ -730,296 +747,6 @@ déclencher si validation produit ou demande utilisateur le justifie.
 - **Curriculum** : JS2 déplacé juste après JS1 pour grouper l'exploration
   JavaScript en sidebar (les autres "avancés" PD3/TW3/HT2/CS2 restent
   groupés en bas pour le moment — réorga possible si nécessaire)
-
----
-
-## Phase 17 — Mode Agent (environnement de dev agentique) 🎯 vision
-
-**Vision** : un vrai environnement de dev agentique dans Polaris. L'utilisateur
-demande une tâche ("crée-moi une API FastAPI de todos avec tests"), et l'agent
-**planifie, écrit les fichiers, exécute, lit les erreurs, se corrige** en
-autonomie — un peu comme Claude Code, mais **spécialisé uniquement dans les 22
-technos indexées**.
-
-### Principe directeur : grounding-first + execution-first
-
-Ce qui rend cet agent différent d'un "wrapper LLM de plus" et compense un
-modèle mid-tier (DeepSeek vs frontier) :
-
-1. **Doc-grounded** : avant d'écrire du code, l'agent RÉCUPÈRE la doc officielle
-   à jour du sujet (RAG existant) → il ne devine pas une API, il la consulte.
-   Sur SQLAlchemy 2.0 / Next 16 / .NET 9, avantage structurel vs mémoire figée.
-2. **Execution-first** : chaque bout de code est EXÉCUTÉ dans le sandbox →
-   erreur réelle → correction. Un modèle moyen qui voit ses erreurs bat un
-   modèle fort qui code à l'aveugle.
-3. **Spécialisé = discipline anti-hallucination étendue** : si la tâche sort
-   des 22 corpus (ex : "fais-moi du Vue" — non indexé), l'agent le DIT
-   ("hors de mon périmètre : Vue n'est pas dans mes corpus") au lieu de bluffer.
-   C'est le moat : un agent honnête sur son périmètre.
-
-### Architecture (boucle de tool-use)
-
-```
-User: "crée une API FastAPI de todos + tests pytest"
-  ↓
-1. RAG : récupère doc FastAPI + pytest pertinente
-2. PLAN : DeepSeek décompose (structure fichiers, étapes)
-3. LOOP (max N itérations, garde-fou coût + boucle infinie) :
-     - LLM choisit un tool : write_file / read_file / run_command
-     - backend exécute dans un WORKSPACE ISOLÉ
-     - résultat (stdout/erreur) renvoyé au LLM
-     - LLM observe, corrige ou passe à l'étape suivante
-4. DONE : l'agent résume ce qu'il a créé, l'utilisateur voit l'arborescence
-```
-
-### Système logique de l'agent (le cœur)
-
-L'agent n'est PAS "un LLM dans une boucle for". C'est une **machine à états**
-avec un cycle de raisonnement explicite, une gestion de contexte, une mémoire
-et une politique de récupération d'erreur. Voici le système complet.
-
-#### 1. Machine à états
-
-```
-                ┌──────────────────────────────────────────┐
-                ▼                                          │
-  IDLE → PLAN → ACT → OBSERVE → REFLECT ──(continue)───────┘
-                                   │
-                                   ├──(succès global)──→ DONE
-                                   ├──(bloqué / ambigu)─→ NEEDS_USER
-                                   └──(échec fatal / max)→ FAILED
-```
-
-- **IDLE** : attend une tâche utilisateur.
-- **PLAN** : décompose la tâche en un plan (liste de sous-objectifs ordonnés).
-- **ACT** : choisit et émet UNE action (un tool call) pour le sous-objectif courant.
-- **OBSERVE** : exécute l'action, capture le résultat structuré (stdout, stderr,
-  exit code, diff fichier).
-- **REFLECT** : évalue l'observation → l'étape a-t-elle réussi ? faut-il corriger,
-  re-planifier, passer à l'étape suivante, demander à l'utilisateur, ou terminer ?
-- **DONE / FAILED / NEEDS_USER** : états terminaux.
-
-#### 2. Le cycle de raisonnement (ReAct structuré)
-
-Chaque tour de boucle, le LLM produit une sortie STRUCTURÉE (JSON strict) :
-
-```json
-{
-  "thought": "Le test échoue car median() ne gère pas la liste vide.",
-  "plan_update": "Étape 2/4 en échec → corriger le edge case avant de continuer.",
-  "action": {
-    "tool": "write_file",
-    "args": { "path": "median.py", "content": "..." }
-  },
-  "done": false
-}
-```
-
-- `thought` : raisonnement explicite (améliore la qualité sur modèle mid-tier).
-- `plan_update` : l'agent tient son plan à jour (où il en est).
-- `action` : le tool à exécuter (ou `null` si `done: true`).
-- `done` : true → l'agent estime la tâche finie (déclenche une VÉRIFICATION finale
-  avant de passer à DONE — on ne le croit pas sur parole, on relance les tests).
-
-#### 3. Le Planner (décomposition + re-planification)
-
-- **Plan initial** : à la réception de la tâche, un appel LLM dédié produit un
-  plan structuré (`todo: [{id, objectif, corpus_pertinents, done:false}]`).
-- **Re-planification** : si REFLECT détecte que le plan ne tient plus (3 échecs
-  sur la même étape, ou découverte d'un blocage), on relance le Planner avec
-  le contexte de l'échec. Évite l'entêtement sur une mauvaise approche.
-- Le plan est **visible dans l'UI** (l'utilisateur voit la todo se cocher).
-
-#### 4. Gestion du contexte (LE point critique sur modèle mid-tier)
-
-Un agent accumule vite trop d'historique pour la fenêtre de contexte. Stratégie :
-
-- **Fenêtre système figée** (cache) : rôle, périmètre technos, protocole de tools.
-- **Plan courant** : toujours injecté (compact).
-- **Working set** : contenu des fichiers PERTINENTS pour l'étape courante
-  seulement (pas tous les fichiers, pas tout l'historique).
-- **Historique des actions** : résumé glissant — les K dernières actions en
-  détail, les plus anciennes compressées en une ligne ("étapes 1-3 : setup OK").
-- **Docs récupérées** : les chunks RAG de l'étape courante, jetés au tour suivant.
-- **Budget de tokens** par tour, avec troncature déterministe si dépassement.
-
-C'est ici que se gagne ou se perd la qualité de l'agent. Un contexte propre et
-ciblé compense largement un modèle plus modeste.
-
-#### 5. Mémoire (3 niveaux)
-
-| Niveau | Contenu | Portée |
-|---|---|---|
-| **Court terme** | Les K dernières actions + observations | Tour courant |
-| **Travail** | Arborescence + contenu des fichiers du workspace | Toute la tâche |
-| **Épisodique** (opt., 17.C+) | "Ce qui a marché" pour des tâches similaires | Entre sessions |
-
-#### 6. Récupération d'erreur (politique explicite)
-
-REFLECT applique une politique déterministe, pas "au feeling" :
-
-- **Erreur de syntaxe/import** → correction directe (le message d'erreur suffit).
-- **Test qui échoue** → lire le fichier, relire la doc du symbole en cause
-  (`search_docs`), corriger.
-- **Même erreur 2× de suite** → changer d'approche (re-planifier), ne pas répéter.
-- **3 échecs sur une étape** → escalade : demander à l'utilisateur (NEEDS_USER)
-  plutôt que de brûler des itérations.
-- **Tool interdit / hors périmètre** → refus explicite, pas de contournement.
-
-#### 7. Terminaison (conditions strictes)
-
-L'agent s'arrête sur la PREMIÈRE condition atteinte :
-
-- ✅ `done:true` **confirmé par une vérification finale** (re-run des tests).
-- 🧑 NEEDS_USER : ambiguïté ou blocage nécessitant une décision humaine.
-- ⛔ Max itérations atteint (défaut 12) → FAILED avec rapport de ce qui a été fait.
-- 💸 Cap de dépense LLM atteint → FAILED propre.
-- 🔁 Détection de boucle (mêmes actions répétées) → FAILED.
-
-### Tools de l'agent
-
-| Tool | Rôle | Réutilise |
-|---|---|---|
-| `write_file(path, content)` | Écrit dans le workspace isolé | (nouveau) |
-| `read_file(path)` | Relit un fichier (pour se corriger) | (nouveau) |
-| `list_files()` | Arborescence du workspace | (nouveau) |
-| `run_command(cmd)` | Exécute dans le sandbox | `sandbox.py` / `sandbox_csharp.py` |
-| `search_docs(query, corpus?)` | RAG explicite — consulte la doc quand il hésite | `rag.py` |
-| `finish(summary)` | Déclare la tâche finie → vérification finale | (nouveau) |
-
-Tous les tools renvoient une **observation structurée** : `{ ok, stdout, stderr,
-exit_code, elapsed_ms, error }` — jamais du texte libre, pour que REFLECT décide
-de façon fiable.
-
-### ⚠️ Prérequis bloquant : isolation Docker
-
-Un agent qui **écrit des fichiers + lance des commandes en boucle** ne peut PAS
-tourner sur le sandbox subprocess+PEP578 actuel (suffisant pour un snippet
-one-shot, pas pour un agent qui boucle). Il FAUT un **conteneur Docker éphémère
-par session** (workspace jetable, pas de réseau, limites CPU/RAM). C'est le
-prérequis n°1 — cf Phase 11 abandonnée à ressortir, ou service type E2B.
-
-### Modèle de données (backend)
-
-```python
-# backend/agent/state.py
-@dataclass
-class ToolCall:      # une action décidée par le LLM
-    tool: str
-    args: dict
-
-@dataclass
-class Observation:   # résultat structuré d'un tool
-    ok: bool
-    stdout: str = ""
-    stderr: str = ""
-    exit_code: int | None = None
-    elapsed_ms: int = 0
-    error: str | None = None
-
-@dataclass
-class Step:          # un tour complet de la boucle
-    index: int
-    thought: str
-    action: ToolCall | None
-    observation: Observation | None
-    reflection: str | None
-
-@dataclass
-class PlanItem:
-    id: int
-    objectif: str
-    corpus: list[str]     # corpus RAG pertinents pour cette étape
-    done: bool = False
-
-@dataclass
-class AgentSession:
-    id: str
-    task: str
-    workspace_path: str       # dossier isolé (Docker volume)
-    plan: list[PlanItem]
-    steps: list[Step]
-    state: str                # PLAN | ACT | OBSERVE | REFLECT | DONE | FAILED | NEEDS_USER
-    tokens_used: int = 0
-    max_iterations: int = 12
-```
-
-### Structure de modules (backend)
-
-```
-backend/agent/
-├── __init__.py
-├── state.py       # dataclasses ci-dessus
-├── loop.py        # la machine à états : run_agent(session) → itère PLAN/ACT/OBSERVE/REFLECT
-├── planner.py     # décomposition initiale + re-planification (appel LLM dédié)
-├── context.py     # construit le prompt de chaque tour (fenêtre glissante, budget tokens)
-├── tools.py       # implémentation des tools + dispatch + schémas JSON (function calling)
-├── reflect.py     # politique de récupération d'erreur / détection de blocage
-├── workspace.py   # gestion du dossier isolé (create, write, read, list, cleanup)
-└── prompts.py     # SYSTEM_PROMPT agent + template ReAct + template planner
-```
-
-Route : `POST /api/agent` (SSE) qui streame chaque `Step` au frontend.
-Frontend : `frontend/components/AgentPanel.tsx` — plan cochable + timeline des
-actions en temps réel + arborescence du workspace + fichiers générés.
-
-### Plan de démarrage pratique (étape par étape)
-
-**Étape 0 — Fondation d'isolation (prérequis)**
-- [ ] `backend/agent/workspace.py` : créer/nettoyer un dossier de session
-- [ ] Isolation : conteneur Docker éphémère (image avec Python + .NET + Node),
-      montage du workspace en volume, `--network none`, limites `--memory`/`--cpus`,
-      `--pids-limit` (anti fork-bomb), user non-root, timeout par commande
-
-**Étape 1 — Boucle minimale (17.A)**
-- [ ] `state.py` + `tools.py` (write_file, read_file, run_command, finish)
-- [ ] `context.py` : prompt système + protocole ReAct JSON + fenêtre d'historique
-- [ ] `loop.py` : machine à états, parsing de la sortie JSON, dispatch tool,
-      garde-fous (max_iter, détection de boucle, cap tokens)
-- [ ] Function calling DeepSeek : schémas des tools
-- [ ] Test bout-en-bout : "écris median(nums) + 3 tests pytest, fais-les passer"
-      → l'agent doit itérer run→échec→fix→succès de façon autonome
-
-**Étape 2 — Grounding (17.A+)**
-- [ ] `search_docs` tool branché sur `rag.py`
-- [ ] `planner.py` associe des corpus à chaque étape → l'agent consulte la doc
-      AVANT de coder, pas seulement en cas d'erreur
-- [ ] Discipline périmètre : refus explicite hors des 22 corpus
-
-**Étape 3 — Multi-fichiers + re-planification (17.B)**
-- [ ] `list_files`, arborescence, projets 2-5 fichiers
-- [ ] `reflect.py` : re-planification sur échec répété, escalade NEEDS_USER
-
-**Étape 4 — UI temps réel (17.C)**
-- [ ] `AgentPanel.tsx` : plan cochable, timeline live ("j'écris main.py",
-      "je lance pytest", "1 test échoue → je corrige"), arborescence, diff
-- [ ] Streaming SSE de chaque `Step`
-- [ ] Bouton "stop" (annulation) + reprise
-
-**Étape 5 — Robustesse + éval**
-- [ ] Suite de tâches de référence (10-15 tâches variées sur la stack) pour
-      mesurer le taux de succès autonome (métrique clé de l'agent)
-- [ ] Persistance des sessions agent (historique, reprise)
-
-### Garde-fous non négociables
-
-- **Max N itérations** (ex : 10) → coût LLM borné + pas de boucle infinie
-- **Cap de dépense** DeepSeek par session
-- **Workspace jetable** isolé par session (jamais d'accès au FS de l'hôte)
-- **Périmètre technos** : refuse/signale hors des 22 corpus (anti-bluff)
-
-### Pourquoi ça vaut le coup (portfolio)
-
-"J'ai construit un agent de code doc-grounded qui planifie, exécute et se
-corrige en autonomie, spécialisé sur une stack précise, avec grounding RAG +
-boucle d'exécution pour un code vérifié" — c'est exactement le profil que les
-boîtes IA recherchent en 2026. Bien plus fort qu'un chatbot.
-
-**Ne PAS viser un tueur de Cursor** (impossible avec un modèle mid-tier). Viser
-une **démo technique impressionnante et honnête** sur un périmètre maîtrisé.
-
-**Recommandation d'ordre** : finir README + déploiement (un agent inclonable
-que personne ne voit ne sert à rien) AVANT d'attaquer 17.A.
 
 ---
 

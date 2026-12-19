@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { Sidebar } from "@/components/Sidebar";
 import { TopBar } from "@/components/TopBar";
 import { ChatMessage, type Message } from "@/components/ChatMessage";
@@ -33,7 +33,8 @@ export default function Home() {
   const [currentId, setCurrentId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [activeLevelNum, setActiveLevelNum] = useState<string | null>(null);
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [ready, setReady] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   /** Phase 9 — intent global (persisté localStorage). null = défaut. */
   const [intent, setIntent] = useState<Intent | null>(null);
   const cancelRef = useRef<(() => void) | null>(null);
@@ -42,8 +43,11 @@ export default function Home() {
 
   // ===== Bootstrap depuis localStorage au mount =====
   useEffect(() => {
-    const sidebar = localStorage.getItem(SIDEBAR_STORAGE_KEY);
-    if (sidebar !== null) setSidebarOpen(sidebar === "1");
+    const desktop = window.matchMedia("(min-width: 768px)");
+    const syncSidebar = () => setSidebarOpen(
+      desktop.matches && localStorage.getItem(SIDEBAR_STORAGE_KEY) !== "0",
+    );
+    syncSidebar();
 
     // Phase 9 — restaure l'intent sauvegardé (validé contre la liste)
     const savedIntent = localStorage.getItem(INTENT_STORAGE_KEY);
@@ -65,33 +69,40 @@ export default function Home() {
           : loaded[0].id;
       setCurrentId(valid);
     }
+    setReady(true);
+    desktop.addEventListener("change", syncSidebar);
+    return () => desktop.removeEventListener("change", syncSidebar);
   }, []);
 
   // ===== Persistance =====
   useEffect(() => {
+    if (!ready || !window.matchMedia("(min-width: 768px)").matches) return;
     localStorage.setItem(SIDEBAR_STORAGE_KEY, sidebarOpen ? "1" : "0");
-  }, [sidebarOpen]);
+  }, [ready, sidebarOpen]);
 
   // Phase 9 — persiste l'intent à chaque changement
   useEffect(() => {
+    if (!ready) return;
     if (intent === null) {
       localStorage.removeItem(INTENT_STORAGE_KEY);
     } else {
       localStorage.setItem(INTENT_STORAGE_KEY, intent);
     }
-  }, [intent]);
+  }, [ready, intent]);
 
   useEffect(() => {
     if (conversations.length > 0) saveAllConversations(conversations);
   }, [conversations]);
 
   useEffect(() => {
-    saveCurrentId(currentId);
-  }, [currentId]);
+    if (ready) saveCurrentId(currentId);
+  }, [ready, currentId]);
 
   // ===== Raccourcis clavier =====
+  const newFromShortcut = useEffectEvent(() => createNewConversation());
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && window.innerWidth < 768) setSidebarOpen(false);
       const mod = e.ctrlKey || e.metaKey;
       if (!mod) return;
       const key = e.key.toLowerCase();
@@ -103,7 +114,7 @@ export default function Home() {
         inputRef.current?.focus();
       } else if (key === "n" && e.shiftKey) {
         e.preventDefault();
-        createNewConversation();
+        newFromShortcut();
       }
     };
     window.addEventListener("keydown", onKey);
@@ -148,9 +159,7 @@ export default function Home() {
   }
 
   function createNewConversation() {
-    cancelRef.current?.();
-    cancelRef.current = null;
-    setBusy(false);
+    if (cancelRef.current) cancel();
     const fresh = newConversation(currentConv?.corpora ?? []);
     setConversations((prev) => [fresh, ...prev]);
     setCurrentId(fresh.id);
@@ -159,29 +168,18 @@ export default function Home() {
   }
 
   function switchConversation(id: string) {
-    cancelRef.current?.();
-    cancelRef.current = null;
-    setBusy(false);
+    if (cancelRef.current) cancel();
     setCurrentId(id);
     setInput("");
   }
 
   function deleteConversation(id: string) {
-    setConversations((prev) => {
-      const remaining = prev.filter((c) => c.id !== id);
-      if (id === currentId) {
-        const nextId =
-          remaining.length > 0 ? remaining[0].id : null;
-        setCurrentId(nextId);
-        if (!nextId) {
-          // Plus aucune convo : on en recrée une fraîche.
-          const fresh = newConversation();
-          setCurrentId(fresh.id);
-          return [fresh];
-        }
-      }
-      return remaining;
-    });
+    if (id === currentId) {
+      const next = conversations.find((c) => c.id !== id);
+      if (next) switchConversation(next.id);
+      else createNewConversation();
+    }
+    setConversations((prev) => prev.filter((c) => c.id !== id));
   }
 
   // ===== Soumission =====
@@ -370,7 +368,7 @@ export default function Home() {
 
       <main
         className={`min-h-screen flex flex-col transition-[margin-left] duration-200 tech-grid ${
-          sidebarOpen ? "ml-sidebar-width" : "ml-0"
+          sidebarOpen ? "md:ml-sidebar-width" : "ml-0"
         }`}
       >
         <TopBar

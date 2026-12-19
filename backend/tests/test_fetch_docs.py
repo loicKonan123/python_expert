@@ -63,6 +63,10 @@ class RefreshTests(unittest.TestCase):
                 repo = Path(args[-1])
                 repo.mkdir()
                 (repo / 'README.md').write_text('# Course')
+                try:
+                    (repo / 'notebooks.md').symlink_to('../missing.md')
+                except OSError:
+                    pass  # Windows may require special privileges for symlinks.
             elif args[2:] == ('sparse-checkout', 'disable'):
                 lesson = Path(args[1]) / 'lessons' / 'api'
                 lesson.mkdir(parents=True)
@@ -71,6 +75,7 @@ class RefreshTests(unittest.TestCase):
         with patch.object(fetch_docs, '_git', side_effect=git):
             fetch_docs.fetch_one(corpus)
         self.assertTrue((corpus.local_path / 'lessons/api/README.md').is_file())
+        self.assertFalse((corpus.local_path / 'notebooks.md').is_symlink())
         metadata = json.loads((corpus.local_path / '.source.json').read_text())
         self.assertEqual(metadata['file_count'], 2)
 
@@ -85,7 +90,7 @@ class RefreshTests(unittest.TestCase):
         staged.mkdir()
         original = Path.rename
         def rename(path, target):
-            if path == staged:
+            if path == fetch_docs._safe_path(staged):
                 raise OSError('simulated failure')
             return original(path, target)
         with patch.object(Path, 'rename', rename):

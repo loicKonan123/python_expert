@@ -85,7 +85,7 @@ export function Sidebar({ open, activeLevelNum, onPickConcept, onClose }: Props)
         <button
           aria-label="Fermer le menu"
           onClick={onClose}
-          className="fixed inset-0 z-30 bg-black/40 backdrop-blur-sm md:hidden"
+          className="fixed inset-0 z-35 bg-black/40 backdrop-blur-sm md:hidden"
         />
       )}
       <aside
@@ -93,6 +93,7 @@ export function Sidebar({ open, activeLevelNum, onPickConcept, onClose }: Props)
           open ? "translate-x-0" : "-translate-x-full"
         }`}
         aria-hidden={!open}
+        inert={!open}
       >
       {/* En-tête de la sidebar */}
       <div className="px-6 mb-4">

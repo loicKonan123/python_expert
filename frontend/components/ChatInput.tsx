@@ -147,18 +147,18 @@ export const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput(
   return (
     <div
       className={`fixed bottom-0 right-0 p-4 flex justify-center pointer-events-none z-20 transition-[left] duration-200 ${
-        sidebarOpen ? "left-sidebar-width" : "left-0"
+        sidebarOpen ? "left-0 md:left-sidebar-width" : "left-0"
       }`}
     >
-      <div className="w-full max-w-chat-max-width glass-card-strong shell-deep p-2 rounded-2xl pointer-events-auto">
+      <div className="@container w-full max-w-chat-max-width glass-card-strong shell-deep p-2 rounded-2xl pointer-events-auto">
         <div className="relative flex items-center gap-2">
           {/* Popover Sources */}
-          <div ref={sourcesRef} className="relative">
+          <div ref={sourcesRef} className="@2xl:relative">
             <CompactPill
               icon="filter_alt"
               label="Sources"
               value={sourcesLabel}
-              active={sourcesOpen}
+              active={sourcesOpen || selectedCorpora.length > 0}
               onClick={() => {
                 setSourcesOpen((v) => !v);
                 setIntentOpen(false);
@@ -178,7 +178,7 @@ export const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput(
           </div>
 
           {/* Popover Intent */}
-          <div ref={intentRef} className="relative">
+          <div ref={intentRef} className="@2xl:relative">
             <CompactPill
               icon="psychology"
               label="Intent"
@@ -246,9 +246,10 @@ export const ChatInput = forwardRef<ChatInputHandle, Props>(function ChatInput(
               value={value}
               onChange={(e) => onChange(e.target.value)}
               onKeyDown={handleKey}
-              placeholder="Pose ta question… (Ctrl+K)"
+              aria-label="Pose ta question"
+              placeholder="Pose ta question…"
               rows={1}
-              className="w-full bg-transparent border-none focus:ring-0 focus:outline-none text-[15px] leading-[1.5] px-2 py-2 resize-none custom-scrollbar max-h-40 placeholder:text-on-surface-variant/60"
+              className="w-full bg-transparent border-none focus:ring-0 focus:outline-none text-base sm:text-[15px] leading-[1.5] px-2 py-2 resize-none custom-scrollbar max-h-40 placeholder:text-on-surface-variant/60"
               disabled={busy}
             />
           </div>
@@ -296,17 +297,18 @@ function CompactPill({
     <button
       type="button"
       onClick={onClick}
-      className={`hidden sm:inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg text-[11px] font-mono transition-colors shrink-0 ${
+      className={`inline-flex items-center gap-1.5 px-2.5 py-2 rounded-lg text-[11px] font-mono transition-colors shrink-0 ${
         active
           ? "bg-action/15 text-action border border-action/30"
           : "bg-on-surface/5 text-on-surface-variant border border-on-surface/10 hover:text-on-surface hover:border-on-surface/20"
       }`}
+      aria-label={`${label} : ${value}`}
       title={`${label} : ${value}`}
     >
       <MaterialIcon name={icon} className="text-[14px]" />
-      <span className="uppercase tracking-wider">{label}</span>
+      <span className="hidden @2xl:inline uppercase tracking-wider">{label}</span>
       <span
-        className={`px-1.5 py-px rounded-md text-[10px] font-semibold ${
+        className={`hidden @2xl:inline px-1.5 py-px rounded-md text-[10px] font-semibold ${
           active ? "bg-action/20" : "bg-on-surface/10 text-on-surface"
         }`}
       >
@@ -319,7 +321,7 @@ function CompactPill({
 /** Wrapper popover qui s'ouvre au-dessus du pill. */
 function Popover({ children }: { children: React.ReactNode }) {
   return (
-    <div className="absolute bottom-full mb-2 left-0 z-30 w-[min(340px,calc(100vw-2rem))] max-h-[60vh] overflow-auto custom-scrollbar p-3 rounded-xl glass-card-strong">
+    <div className="absolute bottom-full mb-2 left-0 z-30 w-full @2xl:w-[340px] max-h-[60vh] overflow-auto custom-scrollbar p-3 rounded-xl glass-card-strong">
       {children}
     </div>
   );

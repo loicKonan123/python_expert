@@ -3,7 +3,14 @@
 > Journal de bord vivant. On coche au fur et à mesure pour ne pas se perdre.
 > Démarré le 2026-07-17.
 
-## Le constat (vérifié dans la base ChromaDB)
+## Contrôle du 18 décembre 2026
+
+Les 36 corpus ont été reconstruits sur macOS. La recherche sur le fonctionnement
+du Web a renvoyé dix passages dans `web_fundamentals`. Le test de conversation
+Python a reçu des sources et une réponse en streaming. Ces contrôles ne mesurent
+pas la pertinence des citations sur l’ensemble des parcours.
+
+## Diagnostic initial sur la précédente base ChromaDB
 
 L'utilisateur demande un « cours complet sur la POO » et reçoit des extraits
 minimalistes, sans code, alors que les fichiers locaux sont riches. Diagnostic
